@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.*
+
+# Next.js
+.next/
+out/
+build/
+
+# Environment variables (never commit secrets!)
+.env
+.env*.local
+
+# Local SQLite database & runtime uploads
+data/*.db
+data/*.db-shm
+data/*.db-wal
+public/uploads/*
+!public/uploads/.gitkeep
+!public/uploads/Muhammad_Anfal_CV.pdf
+
+# Reference video (not part of production site)
+public/images/ANFAK VIDEO.mp4
+
+# Testing & logs
+coverage/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+tsconfig.tsbuildinfo
