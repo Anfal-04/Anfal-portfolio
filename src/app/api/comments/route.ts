@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
-import path from "node:path";
 import fs from "node:fs";
-import { DatabaseSync } from "node:sqlite";
+import os from "node:os";
+import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { checkRateLimit } from "@/lib/security/rate-limit";
@@ -22,50 +22,100 @@ interface CommentRecord {
   created_at: string;
 }
 
-function openCommentsDb(): DatabaseSync {
-  const dbPath = path.join(process.cwd(), "data", "portfolio.db");
-  fs.mkdirSync(path.dirname(dbPath), { recursive: true });
-  const db = new DatabaseSync(dbPath);
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS portfolio_comments (
-      id TEXT PRIMARY KEY,
-      author_name TEXT NOT NULL,
-      content TEXT NOT NULL,
-      is_owner INTEGER NOT NULL DEFAULT 0,
-      ip_hash TEXT,
-      created_at TEXT NOT NULL
-    );
-  `);
+const DEFAULT_COMMENT: CommentRecord = {
+  id: "welcome-anfal-comment",
+  author_name: "Muhammad Anfal",
+  content:
+    "Hi! Welcome to my AI/ML portfolio website. Feel free to leave a comment or connect with me!",
+  is_owner: true,
+  created_at: new Date().toISOString(),
+};
 
-  const count = (
-    db.prepare("SELECT COUNT(*) as c FROM portfolio_comments").get() as {
-      c: number;
-    }
-  ).c;
+const globalForComments = globalThis as unknown as {
+  __portfolioMemoryComments?: CommentRecord[];
+};
 
-  if (count === 0) {
-    db.prepare(
-      `INSERT INTO portfolio_comments (id, author_name, content, is_owner, ip_hash, created_at)
-       VALUES (?, ?, ?, 1, NULL, ?)`
-    ).run(
-      crypto.randomUUID(),
-      "Muhammad Anfal",
-      "Hi! Welcome to my AI/ML portfolio website. Feel free to leave a comment or connect with me!",
-      new Date().toISOString()
-    );
+function getMemoryComments(): CommentRecord[] {
+  if (!globalForComments.__portfolioMemoryComments) {
+    globalForComments.__portfolioMemoryComments = [{ ...DEFAULT_COMMENT }];
   }
-  return db;
+  return globalForComments.__portfolioMemoryComments;
+}
+
+interface SqliteDbLike {
+  exec(sql: string): void;
+  prepare(sql: string): {
+    get(...args: unknown[]): unknown;
+    all(...args: unknown[]): unknown[];
+    run(...args: unknown[]): unknown;
+  };
+  close?: () => void;
+}
+
+function tryOpenCommentsSqlite(): SqliteDbLike | null {
+  try {
+    const proc = process as unknown as {
+      getBuiltinModule?: (id: string) => unknown;
+    };
+    const mod = proc.getBuiltinModule?.("node:sqlite") as
+      | { DatabaseSync?: new (p: string) => SqliteDbLike }
+      | undefined;
+    if (!mod?.DatabaseSync) return null;
+
+    const dbPath = process.env.VERCEL
+      ? path.join(os.tmpdir(), "portfolio.db")
+      : path.join(process.cwd(), "data", "portfolio.db");
+    fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+
+    const db = new mod.DatabaseSync(dbPath);
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS portfolio_comments (
+        id TEXT PRIMARY KEY,
+        author_name TEXT NOT NULL,
+        content TEXT NOT NULL,
+        is_owner INTEGER NOT NULL DEFAULT 0,
+        ip_hash TEXT,
+        created_at TEXT NOT NULL
+      );
+    `);
+
+    const count = (
+      db.prepare("SELECT COUNT(*) as c FROM portfolio_comments").get() as {
+        c: number;
+      }
+    ).c;
+
+    if (count === 0) {
+      db.prepare(
+        `INSERT INTO portfolio_comments (id, author_name, content, is_owner, ip_hash, created_at)
+         VALUES (?, ?, ?, 1, NULL, ?)`
+      ).run(
+        crypto.randomUUID(),
+        DEFAULT_COMMENT.author_name,
+        DEFAULT_COMMENT.content,
+        new Date().toISOString()
+      );
+    }
+
+    return db;
+  } catch {
+    return null;
+  }
 }
 
 export async function GET() {
+  const db = tryOpenCommentsSqlite();
+  if (!db) {
+    return NextResponse.json({ comments: getMemoryComments() });
+  }
+
   try {
-    const db = openCommentsDb();
     const rows = db
       .prepare(
         "SELECT id, author_name, content, is_owner, created_at FROM portfolio_comments ORDER BY created_at DESC LIMIT 40"
       )
       .all() as Array<Record<string, unknown>>;
-    db.close();
+    db.close?.();
 
     const comments: CommentRecord[] = rows.map((r) => ({
       id: String(r.id),
@@ -77,7 +127,8 @@ export async function GET() {
 
     return NextResponse.json({ comments });
   } catch {
-    return NextResponse.json({ comments: [] });
+    db.close?.();
+    return NextResponse.json({ comments: getMemoryComments() });
   }
 }
 
@@ -101,7 +152,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const db = openCommentsDb();
     const record: CommentRecord = {
       id: crypto.randomUUID(),
       author_name: sanitizeText(parsed.data.author_name, 80),
@@ -110,11 +160,25 @@ export async function POST(request: NextRequest) {
       created_at: new Date().toISOString(),
     };
 
-    db.prepare(
-      `INSERT INTO portfolio_comments (id, author_name, content, is_owner, ip_hash, created_at)
-       VALUES (?, ?, ?, 0, ?, ?)`
-    ).run(record.id, record.author_name, record.content, ipHash, record.created_at);
-    db.close();
+    const db = tryOpenCommentsSqlite();
+    if (db) {
+      try {
+        db.prepare(
+          `INSERT INTO portfolio_comments (id, author_name, content, is_owner, ip_hash, created_at)
+           VALUES (?, ?, ?, 0, ?, ?)`
+        ).run(
+          record.id,
+          record.author_name,
+          record.content,
+          ipHash,
+          record.created_at
+        );
+      } finally {
+        db.close?.();
+      }
+    } else {
+      getMemoryComments().unshift(record);
+    }
 
     return NextResponse.json({ comment: record }, { status: 201 });
   } catch {

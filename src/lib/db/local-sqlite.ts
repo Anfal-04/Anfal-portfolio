@@ -1,8 +1,39 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import type { PortfolioRepository } from "./repository";
+import {
+  hashPasswordScrypt,
+  verifyPasswordScrypt,
+} from "@/lib/auth/password";
+
+export { hashPasswordScrypt, verifyPasswordScrypt };
+
+interface SqliteStatementLike {
+  get(...params: unknown[]): unknown;
+  all(...params: unknown[]): unknown[];
+  run(...params: unknown[]): unknown;
+}
+
+interface SqliteDatabaseLike {
+  exec(sql: string): void;
+  prepare(sql: string): SqliteStatementLike;
+  close?: () => void;
+}
+
+function loadDatabaseSyncCtor(): new (dbPath: string) => SqliteDatabaseLike {
+  const proc = process as unknown as {
+    getBuiltinModule?: (id: string) => unknown;
+  };
+  const mod = proc.getBuiltinModule?.("node:sqlite") as
+    | { DatabaseSync?: new (dbPath: string) => SqliteDatabaseLike }
+    | undefined;
+  if (!mod?.DatabaseSync) {
+    throw new Error("node:sqlite DatabaseSync is unavailable in this Node runtime.");
+  }
+  return mod.DatabaseSync;
+}
 import {
   SEED_ACHIEVEMENTS,
   SEED_BLOG_POSTS,
@@ -39,22 +70,6 @@ import type {
   SocialLink,
 } from "@/types/database";
 import type { RagRetrievalHit } from "@/types/ai";
-
-export function hashPasswordScrypt(password: string): string {
-  const salt = crypto.randomBytes(16).toString("hex");
-  const derived = crypto.scryptSync(password, salt, 64).toString("hex");
-  return `scrypt:${salt}:${derived}`;
-}
-
-export function verifyPasswordScrypt(password: string, stored: string): boolean {
-  const parts = stored.split(":");
-  if (parts.length !== 3 || parts[0] !== "scrypt") return false;
-  const [, salt, hexHash] = parts;
-  const derived = crypto.scryptSync(password, salt, 64);
-  const expected = Buffer.from(hexHash, "hex");
-  if (derived.length !== expected.length) return false;
-  return crypto.timingSafeEqual(derived, expected);
-}
 
 function parseJson<T>(val: unknown, fallback: T): T {
   if (typeof val !== "string") return (val as T) ?? fallback;
@@ -396,15 +411,18 @@ type SqlRow = Record<string, unknown>;
 
 export class LocalSqliteRepository implements PortfolioRepository {
   public readonly provider = "local" as const;
-  private db: DatabaseSync;
+  private db: SqliteDatabaseLike;
 
   constructor(dbPath?: string) {
-    const resolvedPath =
-      dbPath || path.join(process.cwd(), "data", "portfolio.db");
+    const DatabaseSyncCtor = loadDatabaseSyncCtor();
+    const defaultPath = process.env.VERCEL
+      ? path.join(os.tmpdir(), "portfolio.db")
+      : path.join(process.cwd(), "data", "portfolio.db");
+    const resolvedPath = dbPath || defaultPath;
     if (resolvedPath !== ":memory:") {
       fs.mkdirSync(path.dirname(resolvedPath), { recursive: true });
     }
-    this.db = new DatabaseSync(resolvedPath);
+    this.db = new DatabaseSyncCtor(resolvedPath);
     this.db.exec(SCHEMA_SQL);
     this.seedIfEmpty();
   }

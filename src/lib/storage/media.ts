@@ -135,6 +135,12 @@ export async function storeUploadedFile(
     };
   }
 
+  if (process.env.VERCEL) {
+    throw new Error(
+      "Configure Supabase Storage environment variables (NEXT_PUBLIC_SUPABASE_URL & SUPABASE_SERVICE_ROLE_KEY) in Vercel to persist uploaded files."
+    );
+  }
+
   // Local persistent uploads directory
   const uploadDir = path.join(process.cwd(), "public", "uploads");
   await fs.mkdir(uploadDir, { recursive: true });

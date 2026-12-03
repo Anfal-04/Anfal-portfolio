@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { LocalSqliteRepository } from "@/lib/db/local-sqlite";
+import { MemoryRepository } from "@/lib/db/memory-repo";
 import { chunkText, estimateUsdCost } from "@/lib/ai/embeddings";
 
 describe("Relational Repository & RAG Knowledge Retrieval", () => {
@@ -75,5 +76,15 @@ describe("Relational Repository & RAG Knowledge Retrieval", () => {
 
     const cost = estimateUsdCost("gpt-4o-mini", 1000, 500);
     expect(cost).toBeCloseTo(0.00045, 5);
+  });
+
+  it("boots MemoryRepository cleanly on serverless runtimes without SQLite or disk writes", async () => {
+    const mem = new MemoryRepository();
+    const snap = await mem.getPublicPortfolioSnapshot();
+    expect(snap.profile.full_name).toBe("Muhammad Anfal");
+    expect(snap.achievements.length).toBe(7);
+    expect(snap.projects.length).toBeGreaterThanOrEqual(3);
+    const hits = await mem.searchKnowledgeDocuments("Simplilearn Python", null, 3);
+    expect(hits.length).toBeGreaterThan(0);
   });
 });

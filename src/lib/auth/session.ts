@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import type { AdminRole, AdminUser } from "@/types/database";
 import { getRepository } from "@/lib/db";
-import { verifyPasswordScrypt } from "@/lib/db/local-sqlite";
+import { verifyPasswordScrypt } from "@/lib/auth/password";
 import {
   getSupabaseAuthServerClient,
   isSupabaseConfigured,

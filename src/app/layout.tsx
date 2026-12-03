@@ -7,6 +7,22 @@ import { NeuralCursor } from "@/components/portfolio/NeuralCursor";
 import { ChatbotWidget } from "@/components/chat/ChatbotWidget";
 import { getRepository } from "@/lib/db";
 
+function resolveSafeBaseUrl(candidate?: string | null): URL {
+  const vercelUrl = process.env.VERCEL_URL
+    ? `https://${process.env.VERCEL_URL}`
+    : null;
+  const chosen =
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    vercelUrl ||
+    candidate ||
+    "http://localhost:3000";
+  try {
+    return new URL(chosen);
+  } catch {
+    return new URL("http://localhost:3000");
+  }
+}
+
 export async function generateMetadata(): Promise<Metadata> {
   const repo = getRepository();
   const [settings, profile] = await Promise.all([
@@ -14,10 +30,11 @@ export async function generateMetadata(): Promise<Metadata> {
     repo.getProfile(),
   ]);
 
-  const baseUrl = settings.canonical_url || "http://localhost:3000";
+  const metadataBase = resolveSafeBaseUrl(settings.canonical_url);
+  const baseUrl = metadataBase.toString().replace(/\/+$/, "");
 
   return {
-    metadataBase: new URL(baseUrl),
+    metadataBase,
     title: {
       default: settings.site_title,
       template: `%s | ${profile.full_name}`,
