@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="420" viewBox="0 0 1600 420" role="img" aria-labelledby="title desc">
+<title id="title">Muhammad Anfal — AI and Machine Learning Developer</title>
+<desc id="desc">Dark futuristic banner with cyan and violet neural network visuals.</desc>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#030712"/><stop offset=".55" stop-color="#071326"/><stop offset="1" stop-color="#100923"/></linearGradient>
+  <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#22d3ee"/><stop offset=".55" stop-color="#38bdf8"/><stop offset="1" stop-color="#a78bfa"/></linearGradient>
+  <radialGradient id="glow"><stop offset="0" stop-color="#2563eb" stop-opacity=".35"/><stop offset="1" stop-color="#2563eb" stop-opacity="0"/></radialGradient>
+  <filter id="blur"><feGaussianBlur stdDeviation="22"/></filter>
+</defs>
+<rect width="1600" height="420" rx="24" fill="url(#bg)"/>
+<circle cx="1280" cy="190" r="260" fill="url(#glow)" filter="url(#blur)"/>
+<g stroke="#164e63" stroke-opacity=".48" stroke-width="1">
+ <path d="M0 340H1600M0 370H1600M0 400H1600M1080 0V420M1160 0V420M1240 0V420M1320 0V420M1400 0V420M1480 0V420"/>
+</g>
+<g fill="none" stroke="url(#accent)" stroke-width="2.2" opacity=".85">
+ <path d="M1160 142L1230 88L1310 125L1388 76L1472 130L1390 218L1308 196L1230 258L1160 208Z"/>
+ <path d="M1230 88L1308 196L1388 76L1390 218L1472 130M1160 142L1308 196L1230 258M1310 125L1472 130"/>
+ <path d="M1160 142L1230 258L1390 218L1472 130" opacity=".5"/>
+</g>
+<g fill="#67e8f9">
+ <circle cx="1160" cy="142" r="5"/><circle cx="1230" cy="88" r="5"/><circle cx="1310" cy="125" r="5"/><circle cx="1388" cy="76" r="5"/><circle cx="1472" cy="130" r="5"/><circle cx="1390" cy="218" r="5"/><circle cx="1308" cy="196" r="5"/><circle cx="1230" cy="258" r="5"/><circle cx="1160" cy="208" r="5"/>
+</g>
+<g fill="none" stroke="#22d3ee" opacity=".35"><circle cx="1315" cy="168" r="118"/><circle cx="1315" cy="168" r="145" stroke-dasharray="5 12"/></g>
+<text x="92" y="115" fill="#cbd5e1" font-family="Arial,Helvetica,sans-serif" font-size="25" letter-spacing="8">MUHAMMAD</text>
+<text x="86" y="222" fill="url(#accent)" font-family="Arial,Helvetica,sans-serif" font-size="100" font-weight="800" letter-spacing="2">ANFAL</text>
+<rect x="94" y="252" width="5" height="47" rx="2" fill="url(#accent)"/>
+<text x="122" y="284" fill="#f8fafc" font-family="Arial,Helvetica,sans-serif" font-size="29" font-weight="700" letter-spacing="1.5">AI &amp; MACHINE LEARNING DEVELOPER</text>
+<text x="94" y="345" fill="#94a3b8" font-family="Arial,Helvetica,sans-serif" font-size="22" letter-spacing="1">Turning data into intelligent solutions.</text>
+<g font-family="Arial,Helvetica,sans-serif" font-size="15" font-weight="700" letter-spacing="1" fill="#cbd5e1">
+ <rect x="94" y="372" width="175" height="32" rx="8" fill="#0b2034" stroke="#0891b2"/><text x="112" y="393">MACHINE LEARNING</text>
+ <rect x="282" y="372" width="145" height="32" rx="8" fill="#0b2034" stroke="#6366f1"/><text x="302" y="393">DEEP LEARNING</text>
+ <rect x="440" y="372" width="88" height="32" rx="8" fill="#0b2034" stroke="#0891b2"/><text x="464" y="393">NLP</text>
+ <rect x="541" y="372" width="145" height="32" rx="8" fill="#0b2034" stroke="#6366f1"/><text x="561" y="393">DATA SCIENCE</text>
+ <rect x="699" y="372" width="180" height="32" rx="8" fill="#0b2034" stroke="#0891b2"/><text x="719" y="393">WEB DEVELOPMENT</text>
+</g>
+<rect x="1" y="1" width="1598" height="418" rx="23" fill="none" stroke="#334155" stroke-opacity=".7"/>
+</svg>
