@@ -1,4 +1,21 @@
-# NeuralFolio — Next-Generation AI/ML Engineer Portfolio & CMS
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Anfal-04/Anfal-portfolio/main/assets/github-banner.svg" alt="Muhammad Anfal — AI & Machine Learning Developer" width="100%" />
+</p>
+
+<p align="center">
+  <strong>AI & Machine Learning Developer</strong><br/>
+  Building practical AI systems, data-driven applications, and modern web experiences.
+</p>
+
+<p align="center">
+  <a href="https://github.com/Anfal-04">GitHub</a> ·
+  <a href="https://github.com/Anfal-04?tab=repositories">Projects</a> ·
+  <a href="https://github.com/Anfal-04/Anfal-portfolio">Portfolio Repository</a>
+</p>
+
+---
+
+# NeuralFolio — AI/ML Developer Portfolio & Content Management System
 
 A production-ready, fully dynamic AI/ML Engineer portfolio built with **Next.js 15 (App Router)**, **TypeScript**, **Tailwind CSS**, **Framer Motion**, **Three.js / React Three Fiber**, **Supabase (PostgreSQL + `pgvector` + Auth + Storage)**, **LangGraph.js**, **OpenAI API**, and **Recharts**.
 
