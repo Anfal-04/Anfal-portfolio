@@ -102,7 +102,10 @@ async function main() {
   const email = (
     process.env.INITIAL_ADMIN_EMAIL || "alianfal955@gmail.com"
   ).toLowerCase();
-  const password = process.env.INITIAL_ADMIN_PASSWORD || "ANFAL 123";
+  const password = process.env.INITIAL_ADMIN_PASSWORD;
+  if (!password) {
+    throw new Error("Set INITIAL_ADMIN_PASSWORD before running the seed script.");
+  }
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 

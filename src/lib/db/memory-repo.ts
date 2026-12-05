@@ -98,20 +98,22 @@ export class MemoryRepository implements PortfolioRepository {
     const email = (
       process.env.INITIAL_ADMIN_EMAIL || "alianfal955@gmail.com"
     ).toLowerCase();
-    const password = process.env.INITIAL_ADMIN_PASSWORD || "ANFAL 123";
+    const password = process.env.INITIAL_ADMIN_PASSWORD;
 
-    this.admins.push({
-      id: crypto.randomUUID(),
-      auth_user_id: null,
-      email,
-      full_name: this.profile.full_name,
-      role: "super_admin",
-      password_hash: hashPasswordScrypt(password),
-      is_active: true,
-      last_login_at: null,
-      created_at: now,
-      updated_at: now,
-    });
+    if (password) {
+      this.admins.push({
+        id: crypto.randomUUID(),
+        auth_user_id: null,
+        email,
+        full_name: this.profile.full_name,
+        role: "super_admin",
+        password_hash: hashPasswordScrypt(password),
+        is_active: true,
+        last_login_at: null,
+        created_at: now,
+        updated_at: now,
+      });
+    }
 
     // Seed initial RAG knowledge documents from profile, projects & certificates
     this.knowledgeDocs = [

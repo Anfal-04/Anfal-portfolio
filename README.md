@@ -110,7 +110,7 @@ Every public-facing section — biography, avatar, CV, skills, projects, media, 
 ### Local SQLite Mode
 On first startup (or by running `npm run db:seed`), a `super_admin` user is created automatically using:
 - `INITIAL_ADMIN_EMAIL` (default: `admin@neuralfolio.dev`)
-- `INITIAL_ADMIN_PASSWORD` (default: `ChangeMeNow!2026`)
+- `INITIAL_ADMIN_PASSWORD` (required, no default)
 
 > **Important:** Change both values and set a strong `ADMIN_SESSION_SECRET` (64+ hex chars) before exposing any instance.
 

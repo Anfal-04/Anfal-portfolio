@@ -437,12 +437,12 @@ export class LocalSqliteRepository implements PortfolioRepository {
       }
     ).c;
 
-    if (adminCount === 0) {
+    // No default password: the admin is created only when one is configured.
+    const initialPassword = process.env.INITIAL_ADMIN_PASSWORD;
+    if (adminCount === 0 && initialPassword) {
       const email = (
         process.env.INITIAL_ADMIN_EMAIL || "admin@neuralfolio.dev"
       ).toLowerCase();
-      const password =
-        process.env.INITIAL_ADMIN_PASSWORD || "ChangeMeNow!2026";
       this.db
         .prepare(
           `INSERT INTO admin_users (id, auth_user_id, email, full_name, role, password_hash, is_active, created_at, updated_at)
@@ -452,7 +452,7 @@ export class LocalSqliteRepository implements PortfolioRepository {
           crypto.randomUUID(),
           email,
           "Portfolio Administrator",
-          hashPasswordScrypt(password),
+          hashPasswordScrypt(initialPassword),
           now,
           now
         );

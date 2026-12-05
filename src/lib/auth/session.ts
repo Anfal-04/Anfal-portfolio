@@ -19,11 +19,16 @@ export interface AdminSessionUser {
   role: AdminRole;
 }
 
+// Used only outside production when ADMIN_SESSION_SECRET is unset.
+const devSessionSecret = crypto.randomBytes(32).toString("hex");
+
 function getSessionSecret(): string {
-  return (
-    process.env.ADMIN_SESSION_SECRET ||
-    "dev-local-session-secret-change-in-production-32chars"
-  );
+  const secret = process.env.ADMIN_SESSION_SECRET?.trim();
+  if (secret && secret.length >= 32) return secret;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("ADMIN_SESSION_SECRET must be set (at least 32 characters).");
+  }
+  return devSessionSecret;
 }
 
 function signPayload(payloadB64: string): string {
@@ -49,7 +54,12 @@ export function verifySignedSessionToken(
   const parts = token.split(".");
   if (parts.length !== 2) return null;
   const [payloadB64, sig] = parts;
-  const expectedSig = signPayload(payloadB64);
+  let expectedSig: string;
+  try {
+    expectedSig = signPayload(payloadB64);
+  } catch {
+    return null; // no usable secret: reject every token
+  }
   const sigBuf = Buffer.from(sig);
   const expBuf = Buffer.from(expectedSig);
   if (sigBuf.length !== expBuf.length) return null;
