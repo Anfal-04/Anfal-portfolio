@@ -1,8 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { motion } from "framer-motion";
+import {
+  motion,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from "framer-motion";
 import {
   ArrowRight,
   Download,
@@ -79,6 +84,15 @@ export function HeroSection({
   profile,
   socialLinks,
 }: HeroSectionProps) {
+  const sectionRef = useRef<HTMLElement>(null);
+  const reducedMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start start", "end start"],
+  });
+  const orbParallaxY = useTransform(scrollYProgress, [0, 1], [0, 60]);
+  const orbParallaxYAlt = useTransform(scrollYProgress, [0, 1], [0, -45]);
+
   const typewriterPhrases = [
     profile.headline || "BS Artificial Intelligence Student",
     "Python & Machine Learning Developer",
@@ -93,16 +107,19 @@ export function HeroSection({
 
   return (
     <section
+      ref={sectionRef}
       id="hero"
       className="relative min-h-screen flex items-center pt-20 pb-12 overflow-hidden"
     >
       {/* Subtle electric-blue cosmic glow behind Hero */}
-      <div
+      <motion.div
         aria-hidden="true"
+        style={reducedMotion ? undefined : { y: orbParallaxY }}
         className="pointer-events-none absolute -top-20 left-1/4 h-[420px] w-[420px] rounded-full bg-blue-600/15 blur-[130px]"
       />
-      <div
+      <motion.div
         aria-hidden="true"
+        style={reducedMotion ? undefined : { y: orbParallaxYAlt }}
         className="pointer-events-none absolute top-28 right-12 h-[380px] w-[380px] rounded-full bg-sky-500/10 blur-[130px]"
       />
 

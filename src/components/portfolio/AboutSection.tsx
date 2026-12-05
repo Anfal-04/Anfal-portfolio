@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
   Award,
@@ -21,6 +21,7 @@ import type {
   Skill,
 } from "@/types/database";
 import { formatDateLabel } from "@/lib/utils";
+import { Tilt3DCard } from "./Tilt3DCard";
 
 interface AboutSectionProps {
   profile: Profile;
@@ -41,6 +42,7 @@ export function AboutSection({
   projectsCount,
   chatbotEnabled,
 }: AboutSectionProps) {
+  const reducedMotion = useReducedMotion();
   const bioParagraphs = profile.full_bio
     .split(/\n\n+/)
     .map((p) => p.trim())
@@ -113,7 +115,7 @@ export function AboutSection({
             viewport={{ once: true, amount: 0.25 }}
             className="lg:col-span-4 flex justify-center"
           >
-            <div className="relative group w-64 sm:w-72">
+            <Tilt3DCard maxTilt={5} className="relative group w-64 sm:w-72 rounded-3xl">
               <div
                 aria-hidden="true"
                 className="absolute -inset-4 rounded-full bg-blue-600/25 blur-3xl transition duration-500 group-hover:bg-blue-500/40"
@@ -129,7 +131,7 @@ export function AboutSection({
                   className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#050914] via-[#050914]/40 to-transparent"
                 />
               </div>
-            </div>
+            </Tilt3DCard>
           </motion.div>
 
           {/* Right Bio Paragraphs + View Projects Button */}
@@ -262,8 +264,17 @@ export function AboutSection({
         </div>
 
         {/* 3 Bold Horizontal Metric Cards (Exact Video Style) */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-          <div className="glass-card p-6 flex flex-col justify-between min-h-[144px]">
+        <motion.div
+          initial={reducedMotion ? false : { opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.45 }}
+          className="grid grid-cols-1 sm:grid-cols-3 gap-5"
+        >
+          <Tilt3DCard
+            maxTilt={4.5}
+            className="glass-card p-6 flex flex-col justify-between min-h-[144px]"
+          >
             <div className="flex items-center justify-between">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-blue-400">
                 <Code2 className="h-5 w-5" />
@@ -280,9 +291,12 @@ export function AboutSection({
                 AI & Python projects built
               </p>
             </div>
-          </div>
+          </Tilt3DCard>
 
-          <div className="glass-card p-6 flex flex-col justify-between min-h-[144px]">
+          <Tilt3DCard
+            maxTilt={4.5}
+            className="glass-card p-6 flex flex-col justify-between min-h-[144px]"
+          >
             <div className="flex items-center justify-between">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-blue-400">
                 <Award className="h-5 w-5" />
@@ -299,9 +313,12 @@ export function AboutSection({
                 Verified AI, Python & Cisco certifications
               </p>
             </div>
-          </div>
+          </Tilt3DCard>
 
-          <div className="glass-card p-6 flex flex-col justify-between min-h-[144px]">
+          <Tilt3DCard
+            maxTilt={4.5}
+            className="glass-card p-6 flex flex-col justify-between min-h-[144px]"
+          >
             <div className="flex items-center justify-between">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-blue-400">
                 <Cpu className="h-5 w-5" />
@@ -318,8 +335,8 @@ export function AboutSection({
                 Core AI, ML & Python capabilities
               </p>
             </div>
-          </div>
-        </div>
+          </Tilt3DCard>
+        </motion.div>
 
         {/* Sleek Dark Split Feature Card (Inspired by video's "A little music. A lot of ideas." card) */}
         <div className="rounded-3xl border border-border/80 dark:border-white/10 bg-surface/85 dark:bg-[#070d1f]/90 p-6 sm:p-10 shadow-2xl">

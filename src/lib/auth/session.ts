@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { NextResponse } from "next/server";
 import type { AdminRole, AdminUser } from "@/types/database";
 import { getRepository } from "@/lib/db";
@@ -131,11 +131,17 @@ export async function loginAdmin(
   };
 
   const token = createSignedSessionToken(sessionUser);
+  const hdrs = await headers();
+  const forwardedProto = hdrs.get("x-forwarded-proto") || "";
+  const isHttps =
+    forwardedProto.split(",")[0]?.trim() === "https" ||
+    process.env.VERCEL === "1";
+
   const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: isHttps,
     path: "/",
     maxAge: SESSION_TTL_SECONDS,
   });

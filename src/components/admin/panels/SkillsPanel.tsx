@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { Check, Edit3, Plus, Trash2, X } from "lucide-react";
 import type { Skill } from "@/types/database";
 
 const SKILL_CATEGORIES = [
@@ -13,6 +13,7 @@ const SKILL_CATEGORIES = [
   "TensorFlow / PyTorch",
   "AI Automation",
   "Backend Development",
+  "Professional Skills",
 ];
 
 export function SkillsPanel() {
@@ -21,16 +22,29 @@ export function SkillsPanel() {
   const [name, setName] = useState("");
   const [category, setCategory] = useState(SKILL_CATEGORIES[0]);
   const [proficiency, setProficiency] = useState(88);
-  const [years, setYears] = useState(3);
+  const [years, setYears] = useState(1.5);
   const [description, setDescription] = useState("");
   const [isFeatured, setIsFeatured] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Edit state
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editCategory, setEditCategory] = useState("");
+  const [editProficiency, setEditProficiency] = useState(80);
+  const [editYears, setEditYears] = useState(1);
+  const [editDescription, setEditDescription] = useState("");
+  const [editFeatured, setEditFeatured] = useState(false);
 
   const load = async () => {
     setLoading(true);
-    const res = await fetch("/api/admin/skills", { cache: "no-store" });
-    const data = await res.json();
-    setSkills(data.skills || []);
-    setLoading(false);
+    try {
+      const res = await fetch("/api/admin/skills", { cache: "no-store" });
+      const data = await res.json();
+      setSkills(data.skills || []);
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -40,7 +54,8 @@ export function SkillsPanel() {
   const handleAdd = async (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    await fetch("/api/admin/skills", {
+    setError(null);
+    const res = await fetch("/api/admin/skills", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -48,13 +63,54 @@ export function SkillsPanel() {
         category,
         proficiency,
         years_experience: years,
-        description: description || null,
+        description: description.trim() || null,
         is_featured: isFeatured,
         sort_order: skills.length + 1,
       }),
     });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setError(data.error || "Failed to add skill");
+      return;
+    }
     setName("");
     setDescription("");
+    await load();
+  };
+
+  const startEdit = (skill: Skill) => {
+    setEditingId(skill.id);
+    setEditName(skill.name);
+    setEditCategory(skill.category);
+    setEditProficiency(skill.proficiency);
+    setEditYears(skill.years_experience);
+    setEditDescription(skill.description || "");
+    setEditFeatured(skill.is_featured);
+    setError(null);
+  };
+
+  const handleSaveEdit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!editingId) return;
+    setError(null);
+    const res = await fetch(`/api/admin/skills/${editingId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: editName.trim(),
+        category: editCategory.trim(),
+        proficiency: editProficiency,
+        years_experience: editYears,
+        description: editDescription.trim() || null,
+        is_featured: editFeatured,
+      }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setError(data.error || "Failed to update skill");
+      return;
+    }
+    setEditingId(null);
     await load();
   };
 
@@ -70,9 +126,15 @@ export function SkillsPanel() {
   };
 
   const handleDelete = async (id: string) => {
+    if (!confirm("Delete this skill from your portfolio?")) return;
     await fetch(`/api/admin/skills/${id}`, { method: "DELETE" });
+    if (editingId === id) setEditingId(null);
     await load();
   };
+
+  const categoryChoices = Array.from(
+    new Set([...SKILL_CATEGORIES, ...skills.map((s) => s.category)])
+  );
 
   return (
     <div className="space-y-6">
@@ -81,10 +143,16 @@ export function SkillsPanel() {
           Technical Skills Manager
         </h2>
         <p className="text-xs text-muted-foreground">
-          Adjust live proficiency levels or add capabilities across AI/ML
-          domains.
+          Add, edit, delete, and adjust live proficiency percentages across
+          AI/ML domains.
         </p>
       </div>
+
+      {error && (
+        <div className="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-2.5 text-xs text-red-500">
+          {error}
+        </div>
+      )}
 
       {/* Add Skill Form */}
       <form
@@ -108,7 +176,7 @@ export function SkillsPanel() {
             onChange={(e) => setCategory(e.target.value)}
             className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
           >
-            {SKILL_CATEGORIES.map((c) => (
+            {categoryChoices.map((c) => (
               <option key={c} value={c}>
                 {c}
               </option>
@@ -166,57 +234,169 @@ export function SkillsPanel() {
         </div>
       </form>
 
-      {/* Skills Table */}
+      {/* Skills Grid */}
       {loading ? (
         <div className="glass-card p-6 text-sm text-muted-foreground">
           Loading skills...
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {skills.map((skill) => (
-            <div
-              key={skill.id}
-              className="glass-card p-4 space-y-2.5 flex flex-col justify-between"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div>
+          {skills.map((skill) =>
+            editingId === skill.id ? (
+              <form
+                key={skill.id}
+                onSubmit={handleSaveEdit}
+                className="glass-card p-4 space-y-3 border-purple-500/50"
+              >
+                <div className="flex items-center justify-between">
                   <span className="font-mono text-[10px] uppercase text-cyan-500">
-                    {skill.category}
+                    Editing Skill
                   </span>
-                  <p className="font-semibold text-sm">{skill.name}</p>
-                  {skill.description && (
-                    <p className="text-xs text-muted-foreground">
-                      {skill.description}
-                    </p>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => setEditingId(null)}
+                    className="rounded-lg p-1 text-muted-foreground hover:text-foreground"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleDelete(skill.id)}
-                  aria-label={`Delete ${skill.name}`}
-                  className="rounded-lg p-1.5 text-muted-foreground hover:text-red-500"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-
-              <div className="flex items-center gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <input
+                    required
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                    placeholder="Skill Name"
+                    className="rounded-xl border border-border bg-background px-3 py-1.5 text-sm"
+                  />
+                  <select
+                    value={editCategory}
+                    onChange={(e) => setEditCategory(e.target.value)}
+                    className="rounded-xl border border-border bg-background px-3 py-1.5 text-sm"
+                  >
+                    {categoryChoices.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  value={skill.proficiency}
-                  onChange={(e) =>
-                    handleProficiencyChange(skill, Number(e.target.value))
-                  }
-                  className="flex-1 accent-violet-500"
+                  value={editDescription}
+                  onChange={(e) => setEditDescription(e.target.value)}
+                  placeholder="Tools / description"
+                  className="w-full rounded-xl border border-border bg-background px-3 py-1.5 text-sm"
                 />
-                <span className="font-mono text-xs font-bold w-10 text-right">
-                  {skill.proficiency}%
-                </span>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 flex-1 min-w-[140px]">
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={editProficiency}
+                      onChange={(e) => setEditProficiency(Number(e.target.value))}
+                      className="flex-1 accent-violet-500"
+                    />
+                    <span className="font-mono text-xs font-bold w-10 text-right">
+                      {editProficiency}%
+                    </span>
+                  </div>
+                  <input
+                    type="number"
+                    step="0.5"
+                    min={0}
+                    value={editYears}
+                    onChange={(e) => setEditYears(Number(e.target.value))}
+                    className="w-20 rounded-xl border border-border bg-background px-2.5 py-1 text-xs"
+                    title="Years experience"
+                  />
+                  <label className="inline-flex items-center gap-1.5 text-xs">
+                    <input
+                      type="checkbox"
+                      checked={editFeatured}
+                      onChange={(e) => setEditFeatured(e.target.checked)}
+                    />
+                    Featured
+                  </label>
+                </div>
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditingId(null)}
+                    className="rounded-lg border border-border px-3 py-1.5 text-xs"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-violet-600 to-cyan-500 px-3 py-1.5 text-xs font-semibold text-white"
+                  >
+                    <Check className="h-3.5 w-3.5" />
+                    Save
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <div
+                key={skill.id}
+                className="glass-card p-4 space-y-2.5 flex flex-col justify-between"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-[10px] uppercase text-cyan-500">
+                        {skill.category}
+                      </span>
+                      {skill.is_featured && (
+                        <span className="rounded bg-purple-500/15 px-1.5 py-0.5 font-mono text-[9px] uppercase text-purple-400">
+                          Featured
+                        </span>
+                      )}
+                    </div>
+                    <p className="font-semibold text-sm">{skill.name}</p>
+                    {skill.description && (
+                      <p className="text-xs text-muted-foreground">
+                        {skill.description}
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => startEdit(skill)}
+                      aria-label={`Edit ${skill.name}`}
+                      className="rounded-lg p-1.5 text-muted-foreground hover:text-cyan-400"
+                    >
+                      <Edit3 className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(skill.id)}
+                      aria-label={`Delete ${skill.name}`}
+                      className="rounded-lg p-1.5 text-muted-foreground hover:text-red-500"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={skill.proficiency}
+                    onChange={(e) =>
+                      handleProficiencyChange(skill, Number(e.target.value))
+                    }
+                    className="flex-1 accent-violet-500"
+                  />
+                  <span className="font-mono text-xs font-bold w-10 text-right">
+                    {skill.proficiency}%
+                  </span>
+                </div>
               </div>
-            </div>
-          ))}
+            )
+          )}
         </div>
       )}
     </div>

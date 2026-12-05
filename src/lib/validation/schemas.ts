@@ -17,14 +17,15 @@ export const loginSchema = z.object({
 });
 
 export const contactMessageSchema = z.object({
-  sender_name: z.string().trim().min(2, "Please provide your name").max(120),
-  sender_email: z.string().trim().email("Please provide a valid email").max(180),
-  subject: z.string().trim().min(3, "Subject must be at least 3 characters").max(200),
+  sender_name: z.string().trim().min(2, "Please provide your name (at least 2 characters)").max(120),
+  sender_email: z.string().trim().email("Please provide a valid email address").max(180),
+  subject: z.string().trim().min(3, "Subject must be at least 3 characters").max(200).optional(),
   company: z.string().trim().max(120).optional().nullable(),
   inquiry_type: z
     .enum(["hiring", "consulting", "research", "speaking", "general"])
     .default("general"),
   message: z.string().trim().min(10, "Message must be at least 10 characters").max(5000),
+  website: z.string().max(200).optional().default(""),
 });
 
 export const contactMessageUpdateSchema = z.object({

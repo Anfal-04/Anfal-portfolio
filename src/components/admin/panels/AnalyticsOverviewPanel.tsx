@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Activity,
+  ArrowRight,
   BarChart3,
   Bot,
   Database,
@@ -25,30 +26,48 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import type { AnalyticsDashboardSummary } from "@/types/database";
+import type { AnalyticsDashboardSummary, ContactMessage } from "@/types/database";
 
-export function AnalyticsOverviewPanel() {
+interface AnalyticsOverviewPanelProps {
+  refreshSignal?: number;
+  onOpenInbox?: () => void;
+}
+
+export function AnalyticsOverviewPanel({
+  refreshSignal = 0,
+  onOpenInbox,
+}: AnalyticsOverviewPanelProps) {
   const [data, setData] = useState<AnalyticsDashboardSummary | null>(null);
+  const [recentMessages, setRecentMessages] = useState<ContactMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/admin/analytics", { cache: "no-store" });
-      if (!res.ok) throw new Error("Failed to load analytics");
-      setData(await res.json());
+      const [analyticsRes, messagesRes] = await Promise.all([
+        fetch("/api/admin/analytics", { cache: "no-store" }),
+        fetch("/api/admin/messages", { cache: "no-store" }),
+      ]);
+      if (!analyticsRes.ok) throw new Error("Failed to load analytics");
+      setData(await analyticsRes.json());
+      if (messagesRes.ok) {
+        const msgJson = (await messagesRes.json()) as {
+          messages?: ContactMessage[];
+        };
+        setRecentMessages((msgJson.messages ?? []).slice(0, 5));
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Error loading analytics");
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     load();
-  }, []);
+  }, [load, refreshSignal]);
 
   if (loading && !data) {
     return (
@@ -70,19 +89,19 @@ export function AnalyticsOverviewPanel() {
     {
       label: "Page Views (30d)",
       value: data.totals.pageViews30d.toLocaleString(),
-      sub: `${data.totals.uniqueSessions30d} unique sessions`,
+      sub: `${data.totals.uniqueSessions30d} unique visitor sessions`,
       icon: Users,
     },
     {
-      label: "Published Projects",
+      label: "Total Projects",
       value: String(data.totals.publishedProjects),
       sub: `${data.totals.totalSkills} tracked skills`,
       icon: FolderKanban,
     },
     {
-      label: "Contact Inbox",
+      label: "Unread Messages",
       value: String(data.totals.unreadMessages),
-      sub: `unread of ${data.totals.totalMessages} total`,
+      sub: `${data.totals.totalMessages} total contact submissions`,
       icon: Mail,
     },
     {
@@ -161,6 +180,72 @@ export function AnalyticsOverviewPanel() {
             </div>
           );
         })}
+      </div>
+
+      {/* Recent Contact Submissions */}
+      <div className="glass-card p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Mail className="h-4 w-4 text-cyan-500" />
+            <h3 className="font-display text-base font-bold">
+              Recent Contact Messages
+            </h3>
+            {data.totals.unreadMessages > 0 && (
+              <span className="rounded-full bg-cyan-500/20 px-2 py-0.5 font-mono text-[10px] font-bold text-cyan-500">
+                {data.totals.unreadMessages} unread
+              </span>
+            )}
+          </div>
+          {onOpenInbox && (
+            <button
+              type="button"
+              onClick={onOpenInbox}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-cyan-500 hover:underline"
+            >
+              Manage All Messages
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+
+        {recentMessages.length === 0 ? (
+          <p className="text-xs text-muted-foreground py-2">
+            No contact form submissions yet.
+          </p>
+        ) : (
+          <div className="space-y-2.5">
+            {recentMessages.map((msg) => (
+              <div
+                key={msg.id}
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-border/70 bg-background/60 px-4 py-3"
+              >
+                <div className="min-w-0 space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-semibold">{msg.sender_name}</span>
+                    <span className="text-xs text-muted-foreground">
+                      ({msg.sender_email})
+                    </span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 font-mono text-[10px] uppercase ${
+                        msg.status === "unread"
+                          ? "bg-cyan-500/20 text-cyan-500 font-bold"
+                          : "bg-muted text-muted-foreground"
+                      }`}
+                    >
+                      {msg.status}
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground line-clamp-1">
+                    {msg.message}
+                  </p>
+                </div>
+                <span className="font-mono text-[11px] text-muted-foreground shrink-0">
+                  {new Date(msg.created_at).toLocaleString()}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Recharts Visualizations */}

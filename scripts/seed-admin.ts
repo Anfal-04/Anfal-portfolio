@@ -1,24 +1,108 @@
 /**
- * Admin Bootstrap Utility
+ * Admin & Portfolio Bootstrap Utility
  * ---------------------------------------------------------------------------
  * Usage:
  *   npm run db:seed
  *
  * - In Supabase mode (when NEXT_PUBLIC_SUPABASE_URL & SUPABASE_SERVICE_ROLE_KEY
- *   are configured), creates or locates the Supabase Auth user and upserts a
- *   matching super_admin record in public.admin_users.
+ *   are configured), creates or locates the Supabase Auth user, upserts a
+ *   matching super_admin record in public.admin_users, and non-destructively
+ *   imports existing portfolio content from seed-data.ts if tables are empty
+ *   or still contain placeholder data.
  * - In Local SQLite mode, initializes ./data/portfolio.db and ensures the
- *   initial super_admin exists with a scrypt-hashed password.
+ *   initial super_admin and portfolio records exist.
  */
 import crypto from "node:crypto";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { LocalSqliteRepository } from "../src/lib/db/local-sqlite";
+import {
+  SEED_ACHIEVEMENTS,
+  SEED_CATEGORIES,
+  SEED_EDUCATION,
+  SEED_EXPERIENCE,
+  SEED_PROFILE,
+  SEED_PROJECTS,
+  SEED_SETTINGS,
+  SEED_SKILLS,
+  SEED_SOCIAL_LINKS,
+} from "../src/lib/db/seed-data";
+
+async function syncPortfolioToSupabase(supabase: SupabaseClient) {
+  const { data: existingProfile } = await supabase
+    .from("profile")
+    .select("id, full_name")
+    .limit(1)
+    .maybeSingle();
+
+  const isEmptyOrPlaceholder =
+    !existingProfile || existingProfile.full_name === "Alexander Vance";
+
+  if (!isEmptyOrPlaceholder) {
+    console.log(
+      `[seed-admin] Existing Supabase profile detected ("${existingProfile.full_name}"); preserving custom content.`
+    );
+    return;
+  }
+
+  console.log(
+    "[seed-admin] Importing existing portfolio content into Supabase..."
+  );
+
+  await supabase.from("profile").upsert(SEED_PROFILE, { onConflict: "id" });
+  await supabase
+    .from("site_settings")
+    .upsert(SEED_SETTINGS, { onConflict: "id" });
+
+  // Remove placeholder rows if present before importing real categories/links
+  if (existingProfile?.full_name === "Alexander Vance") {
+    await supabase
+      .from("social_links")
+      .delete()
+      .ilike("url", "%neuralfolio-placeholder%");
+  }
+
+  for (const cat of SEED_CATEGORIES) {
+    await supabase
+      .from("project_categories")
+      .upsert(cat, { onConflict: "slug" });
+  }
+
+  for (const proj of SEED_PROJECTS) {
+    const { category: _cat, ...row } = proj;
+    void _cat;
+    await supabase.from("projects").upsert(row, { onConflict: "slug" });
+  }
+
+  for (const skill of SEED_SKILLS) {
+    await supabase
+      .from("skills")
+      .upsert(skill, { onConflict: "id" });
+  }
+
+  for (const exp of SEED_EXPERIENCE) {
+    await supabase.from("experience").upsert(exp, { onConflict: "id" });
+  }
+
+  for (const edu of SEED_EDUCATION) {
+    await supabase.from("education").upsert(edu, { onConflict: "id" });
+  }
+
+  for (const ach of SEED_ACHIEVEMENTS) {
+    await supabase.from("achievements").upsert(ach, { onConflict: "id" });
+  }
+
+  for (const link of SEED_SOCIAL_LINKS) {
+    await supabase.from("social_links").upsert(link, { onConflict: "id" });
+  }
+
+  console.log("[seed-admin] Portfolio content imported into Supabase cleanly.");
+}
 
 async function main() {
   const email = (
-    process.env.INITIAL_ADMIN_EMAIL || "admin@neuralfolio.dev"
+    process.env.INITIAL_ADMIN_EMAIL || "alianfal955@gmail.com"
   ).toLowerCase();
-  const password = process.env.INITIAL_ADMIN_PASSWORD || "ChangeMeNow!2026";
+  const password = process.env.INITIAL_ADMIN_PASSWORD || "ANFAL 123";
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
@@ -53,7 +137,7 @@ async function main() {
         id: crypto.randomUUID(),
         auth_user_id: authUser.id,
         email,
-        full_name: "Portfolio Administrator",
+        full_name: SEED_PROFILE.full_name,
         role: "super_admin",
         is_active: true,
       },
@@ -63,6 +147,8 @@ async function main() {
       throw new Error(`Failed upserting admin_users: ${upsertErr.message}`);
     }
     console.log(`[seed-admin] Linked super_admin in public.admin_users for ${email}`);
+
+    await syncPortfolioToSupabase(supabase);
     return;
   }
 

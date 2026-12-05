@@ -46,9 +46,15 @@ export function ContactSection({ profile, socialLinks }: ContactSectionProps) {
   const [senderName, setSenderName] = useState("");
   const [senderEmail, setSenderEmail] = useState("");
   const [message, setMessage] = useState("");
+  const [honeypotWebsite, setHoneypotWebsite] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [contactError, setContactError] = useState<string | null>(null);
   const [contactSent, setContactSent] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<{
+    sender_name?: string;
+    sender_email?: string;
+    message?: string;
+  }>({});
 
   // Right Live Comments Guestbook
   const [comments, setComments] = useState<GuestbookComment[]>([]);
@@ -68,22 +74,58 @@ export function ContactSection({ profile, socialLinks }: ContactSectionProps) {
 
   const handleContactSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     setContactError(null);
+
+    const trimmedName = senderName.trim();
+    const trimmedEmail = senderEmail.trim();
+    const trimmedMessage = message.trim();
+    const nextErrors: {
+      sender_name?: string;
+      sender_email?: string;
+      message?: string;
+    } = {};
+
+    if (trimmedName.length < 2) {
+      nextErrors.sender_name = "Please enter your name (at least 2 characters).";
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      nextErrors.sender_email = "Please enter a valid email address.";
+    }
+    if (trimmedMessage.length < 10) {
+      nextErrors.message = "Please enter a message (at least 10 characters).";
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      setContactError("Please fix the highlighted fields before sending.");
+      return;
+    }
+
+    setFieldErrors({});
     setSubmitting(true);
     try {
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          sender_name: senderName,
-          sender_email: senderEmail,
-          subject: `Portfolio Inquiry from ${senderName}`,
+          sender_name: trimmedName,
+          sender_email: trimmedEmail,
+          subject: `Portfolio Inquiry from ${trimmedName}`,
           inquiry_type: "hiring",
-          message,
+          message: trimmedMessage,
+          website: honeypotWebsite,
         }),
       });
       const data = await res.json();
       if (!res.ok) {
+        if (data.issues) {
+          setFieldErrors({
+            sender_name: data.issues.sender_name?.[0],
+            sender_email: data.issues.sender_email?.[0],
+            message: data.issues.message?.[0],
+          });
+        }
         setContactError(
           data.error || "Please enter a valid name, email, and message (10+ chars)."
         );
@@ -92,6 +134,8 @@ export function ContactSection({ profile, socialLinks }: ContactSectionProps) {
         setSenderName("");
         setSenderEmail("");
         setMessage("");
+        setHoneypotWebsite("");
+        setFieldErrors({});
       }
     } catch {
       setContactError("Network error while sending message.");
@@ -172,7 +216,24 @@ export function ContactSection({ profile, socialLinks }: ContactSectionProps) {
                   </button>
                 </div>
               ) : (
-                <form onSubmit={handleContactSubmit} className="space-y-4">
+                <form onSubmit={handleContactSubmit} noValidate className="space-y-4">
+                  {/* Anti-spam honeypot field (hidden from real visitors) */}
+                  <div
+                    aria-hidden="true"
+                    className="absolute -left-[9999px] h-0 w-0 overflow-hidden opacity-0"
+                  >
+                    <label htmlFor="contact-website">Website</label>
+                    <input
+                      id="contact-website"
+                      name="website"
+                      type="text"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      value={honeypotWebsite}
+                      onChange={(e) => setHoneypotWebsite(e.target.value)}
+                    />
+                  </div>
+
                   <div className="space-y-1.5">
                     <label
                       htmlFor="contact-name"
@@ -186,12 +247,21 @@ export function ContactSection({ profile, socialLinks }: ContactSectionProps) {
                         id="contact-name"
                         required
                         minLength={2}
+                        aria-invalid={Boolean(fieldErrors.sender_name)}
                         value={senderName}
-                        onChange={(e) => setSenderName(e.target.value)}
+                        onChange={(e) => {
+                          setSenderName(e.target.value);
+                          if (fieldErrors.sender_name) {
+                            setFieldErrors((prev) => ({ ...prev, sender_name: undefined }));
+                          }
+                        }}
                         placeholder="Your Name"
                         className="w-full rounded-xl border border-border dark:border-white/10 bg-background/80 dark:bg-[#060b18] pl-10 pr-3.5 py-2.5 text-sm outline-none transition focus:border-blue-500"
                       />
                     </div>
+                    {fieldErrors.sender_name && (
+                      <p className="text-[11px] text-red-400">{fieldErrors.sender_name}</p>
+                    )}
                   </div>
 
                   <div className="space-y-1.5">
@@ -207,12 +277,21 @@ export function ContactSection({ profile, socialLinks }: ContactSectionProps) {
                         id="contact-email"
                         type="email"
                         required
+                        aria-invalid={Boolean(fieldErrors.sender_email)}
                         value={senderEmail}
-                        onChange={(e) => setSenderEmail(e.target.value)}
+                        onChange={(e) => {
+                          setSenderEmail(e.target.value);
+                          if (fieldErrors.sender_email) {
+                            setFieldErrors((prev) => ({ ...prev, sender_email: undefined }));
+                          }
+                        }}
                         placeholder="your@email.com"
                         className="w-full rounded-xl border border-border dark:border-white/10 bg-background/80 dark:bg-[#060b18] pl-10 pr-3.5 py-2.5 text-sm outline-none transition focus:border-blue-500"
                       />
                     </div>
+                    {fieldErrors.sender_email && (
+                      <p className="text-[11px] text-red-400">{fieldErrors.sender_email}</p>
+                    )}
                   </div>
 
                   <div className="space-y-1.5">
@@ -227,11 +306,20 @@ export function ContactSection({ profile, socialLinks }: ContactSectionProps) {
                       required
                       minLength={10}
                       rows={4}
+                      aria-invalid={Boolean(fieldErrors.message)}
                       value={message}
-                      onChange={(e) => setMessage(e.target.value)}
+                      onChange={(e) => {
+                        setMessage(e.target.value);
+                        if (fieldErrors.message) {
+                          setFieldErrors((prev) => ({ ...prev, message: undefined }));
+                        }
+                      }}
                       placeholder="Write your message..."
                       className="w-full rounded-xl border border-border dark:border-white/10 bg-background/80 dark:bg-[#060b18] px-3.5 py-2.5 text-sm outline-none transition focus:border-blue-500 resize-y"
                     />
+                    {fieldErrors.message && (
+                      <p className="text-[11px] text-red-400">{fieldErrors.message}</p>
+                    )}
                   </div>
 
                   {contactError && (

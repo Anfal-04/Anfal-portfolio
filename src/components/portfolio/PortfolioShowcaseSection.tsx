@@ -31,6 +31,7 @@ import type {
   Skill,
 } from "@/types/database";
 import { formatDateLabel } from "@/lib/utils";
+import { Tilt3DCard } from "./Tilt3DCard";
 
 interface PortfolioShowcaseSectionProps {
   projects: Project[];
@@ -187,8 +188,10 @@ export function PortfolioShowcaseSection({
                 </div>
               ) : (
                 projects.map((project) => (
-                  <article
+                  <Tilt3DCard
+                    as="article"
                     key={project.id}
+                    maxTilt={4.5}
                     className="glass-card group flex flex-col overflow-hidden p-4 space-y-4"
                   >
                     <Link
@@ -269,7 +272,7 @@ export function PortfolioShowcaseSection({
                         )}
                       </div>
                     </div>
-                  </article>
+                  </Tilt3DCard>
                 ))
               )}
             </motion.div>
@@ -302,8 +305,10 @@ export function PortfolioShowcaseSection({
                   {certificates.length > 0 && (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                       {certificates.map((cert) => (
-                        <article
+                        <Tilt3DCard
+                          as="article"
                           key={cert.id}
+                          maxTilt={4}
                           onClick={() => setPreviewCert(cert)}
                           role="button"
                           tabIndex={0}
@@ -317,11 +322,20 @@ export function PortfolioShowcaseSection({
                         >
                           <div className="relative aspect-[16/10.6] w-full overflow-hidden rounded-xl border border-white/10 bg-white">
                             {cert.credential_url ? (
-                              <img
-                                src={cert.credential_url}
-                                alt={`${cert.title} certificate`}
-                                className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
-                              />
+                              cert.credential_url.toLowerCase().split("?")[0].endsWith(".pdf") ? (
+                                <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[#091022] text-blue-400">
+                                  <FileText className="h-10 w-10" />
+                                  <span className="font-mono text-[11px] text-slate-300">
+                                    PDF Certificate
+                                  </span>
+                                </div>
+                              ) : (
+                                <img
+                                  src={cert.credential_url}
+                                  alt={`${cert.title} certificate`}
+                                  className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
+                                />
+                              )
                             ) : (
                               <div className="flex h-full w-full items-center justify-center bg-[#091022]">
                                 <Award className="h-10 w-10 text-blue-400" />
@@ -352,7 +366,7 @@ export function PortfolioShowcaseSection({
                               {cert.description}
                             </p>
                           </div>
-                        </article>
+                        </Tilt3DCard>
                       ))}
                     </div>
                   )}
@@ -507,8 +521,9 @@ export function PortfolioShowcaseSection({
                 const visual = getSkillVisual(skill.name, skill.category);
                 const Icon = visual.Icon;
                 return (
-                  <div
+                  <Tilt3DCard
                     key={skill.id}
+                    maxTilt={6}
                     className="glass-card group flex flex-col items-center justify-center text-center p-5 min-h-[150px] hover:-translate-y-1"
                   >
                     <div
@@ -522,7 +537,7 @@ export function PortfolioShowcaseSection({
                     <p className="mt-1 font-mono text-[10px] text-muted-foreground">
                       {skill.category} · {skill.proficiency}%
                     </p>
-                  </div>
+                  </Tilt3DCard>
                 );
               })}
             </motion.div>
@@ -569,15 +584,35 @@ export function PortfolioShowcaseSection({
                 </button>
               </div>
 
-              {previewCert.credential_url && (
-                <div className="overflow-hidden rounded-xl border border-white/10 bg-white">
-                  <img
-                    src={previewCert.credential_url}
-                    alt={previewCert.title}
-                    className="w-full max-h-[72vh] object-contain mx-auto"
-                  />
-                </div>
-              )}
+              {previewCert.credential_url &&
+                (previewCert.credential_url.toLowerCase().split("?")[0].endsWith(".pdf") ? (
+                  <div className="space-y-3">
+                    <iframe
+                      src={previewCert.credential_url}
+                      title={previewCert.title}
+                      className="h-[65vh] w-full rounded-xl border border-white/10 bg-white"
+                    />
+                    <div className="flex justify-end">
+                      <a
+                        href={previewCert.credential_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563eb] px-4 py-2 text-xs font-semibold text-white hover:bg-blue-500"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        Download Certificate PDF
+                      </a>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="overflow-hidden rounded-xl border border-white/10 bg-white">
+                    <img
+                      src={previewCert.credential_url}
+                      alt={previewCert.title}
+                      className="w-full max-h-[72vh] object-contain mx-auto"
+                    />
+                  </div>
+                ))}
             </motion.div>
           </motion.div>
         )}

@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import type { Project, ProjectCategory } from "@/types/database";
+import { Tilt3DCard } from "./Tilt3DCard";
 
 interface ProjectsSectionProps {
   projects: Project[];
@@ -148,14 +149,18 @@ export function ProjectsSection({
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {filtered.map((project, idx) => (
-              <motion.article
+              <motion.div
                 key={project.id}
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.15 }}
                 transition={{ delay: idx * 0.06 }}
-                className="glass-card group flex flex-col overflow-hidden"
               >
+                <Tilt3DCard
+                  as="article"
+                  maxTilt={4}
+                  className="glass-card group flex h-full flex-col overflow-hidden"
+                >
                 {/* Visual Header / Thumbnail */}
                 <Link
                   href={`/projects/${project.slug}`}
@@ -307,7 +312,8 @@ export function ProjectsSection({
                     </Link>
                   </div>
                 </div>
-              </motion.article>
+                </Tilt3DCard>
+              </motion.div>
             ))}
           </div>
         )}

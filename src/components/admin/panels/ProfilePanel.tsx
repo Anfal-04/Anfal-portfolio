@@ -214,6 +214,20 @@ export function ProfilePanel() {
 
         <div className="space-y-1.5">
           <label className="text-xs font-medium text-muted-foreground">
+            Phone Number
+          </label>
+          <input
+            value={profile.phone ?? ""}
+            onChange={(e) =>
+              setProfile({ ...profile, phone: e.target.value || null })
+            }
+            placeholder="+92 ..."
+            className="w-full rounded-xl border border-border bg-background/80 px-3.5 py-2 text-sm"
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <label className="text-xs font-medium text-muted-foreground">
             Availability Status
           </label>
           <select
