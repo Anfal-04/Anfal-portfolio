@@ -6,6 +6,7 @@ import { AnalyticsTracker } from "@/components/portfolio/AnalyticsTracker";
 import { NeuralCursor } from "@/components/portfolio/NeuralCursor";
 import { ChatbotWidget } from "@/components/chat/ChatbotWidget";
 import { getRepository } from "@/lib/db";
+import { Analytics } from "@vercel/analytics/next";
 
 function resolveSafeBaseUrl(candidate?: string | null): URL {
   const vercelUrl = process.env.VERCEL_URL
@@ -120,6 +121,7 @@ export default async function RootLayout({
             suggestedQuestions={settings.chatbot_suggested_questions}
           />
         </ThemeProvider>
+        <Analytics />
       </body>
     </html>
   );
