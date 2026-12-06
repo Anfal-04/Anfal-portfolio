@@ -10,6 +10,17 @@ import {
 
 export { hashPasswordScrypt, verifyPasswordScrypt };
 
+// Stable admin id derived from the email, so every serverless instance
+// issues and recognises the same id (random ids broke sessions on Vercel).
+export function stableAdminId(email: string): string {
+  const h = crypto
+    .createHash("sha256")
+    .update(`admin:${email.trim().toLowerCase()}`)
+    .digest("hex");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20, 32)}`;
+}
+
+
 interface SqliteStatementLike {
   get(...params: unknown[]): unknown;
   all(...params: unknown[]): unknown[];
@@ -449,7 +460,7 @@ export class LocalSqliteRepository implements PortfolioRepository {
            VALUES (?, NULL, ?, ?, 'super_admin', ?, 1, ?, ?)`
         )
         .run(
-          crypto.randomUUID(),
+          stableAdminId(email),
           email,
           "Portfolio Administrator",
           hashPasswordScrypt(initialPassword),

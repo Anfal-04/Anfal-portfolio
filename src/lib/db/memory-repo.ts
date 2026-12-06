@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import type { PortfolioRepository } from "./repository";
 import { hashPasswordScrypt } from "@/lib/auth/password";
+import { stableAdminId } from "./local-sqlite";
 import {
   SEED_ACHIEVEMENTS,
   SEED_BLOG_POSTS,
@@ -102,7 +103,7 @@ export class MemoryRepository implements PortfolioRepository {
 
     if (password) {
       this.admins.push({
-        id: crypto.randomUUID(),
+        id: stableAdminId(email),
         auth_user_id: null,
         email,
         full_name: this.profile.full_name,
