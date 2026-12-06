@@ -134,7 +134,7 @@ export function AdminShell({ admin }: { admin: AdminSessionUser }) {
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col lg:flex-row">
       {/* Sidebar */}
-      <aside className="w-full lg:w-68 lg:min-h-screen shrink-0 border-b lg:border-b-0 lg:border-r border-border bg-surface/80 backdrop-blur-xl p-4 sm:p-5 flex flex-col justify-between gap-6">
+      <aside className="w-full lg:w-72 lg:min-h-screen shrink-0 border-b lg:border-b-0 lg:border-r border-border bg-surface/80 backdrop-blur-xl p-4 sm:p-5 flex flex-col justify-between gap-6">
         <div className="space-y-6">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
