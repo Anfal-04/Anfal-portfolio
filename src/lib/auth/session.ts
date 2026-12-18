@@ -8,6 +8,14 @@ import {
   getSupabaseAuthServerClient,
   isSupabaseConfigured,
 } from "@/lib/db/supabase-client";
+import { isFirebaseConfigured, getAdminAuth } from "@/lib/firebase/admin";
+import {
+  FIREBASE_SESSION_TTL_MS,
+  createFirebaseSessionCookie,
+  firebaseSignInWithPassword,
+  isAllowedAdminEmail,
+  verifyFirebaseSessionCookie,
+} from "@/lib/firebase/auth";
 
 const SESSION_COOKIE = "nf_admin_session";
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
@@ -82,8 +90,35 @@ export async function loginAdmin(
   email: string,
   password: string
 ): Promise<{ user: AdminSessionUser | null; error?: string }> {
-  const repo = getRepository();
   const normalizedEmail = email.trim().toLowerCase();
+
+  if (isFirebaseConfigured()) {
+    // Authorise by allow-list BEFORE contacting Firebase so non-admin accounts
+    // get the same generic error and never receive a session.
+    if (!isAllowedAdminEmail(normalizedEmail)) {
+      return { user: null, error: "Invalid email or password." };
+    }
+    const signIn = await firebaseSignInWithPassword(normalizedEmail, password);
+    if (!signIn.ok || !signIn.idToken) {
+      return { user: null, error: signIn.error || "Invalid email or password." };
+    }
+    const sessionCookie = await createFirebaseSessionCookie(signIn.idToken);
+    const decoded = await verifyFirebaseSessionCookie(sessionCookie);
+    if (!decoded || !isAllowedAdminEmail(decoded.email)) {
+      return { user: null, error: "Invalid email or password." };
+    }
+    const cookieStore = await cookies();
+    cookieStore.set(SESSION_COOKIE, sessionCookie, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: Math.floor(FIREBASE_SESSION_TTL_MS / 1000),
+    });
+    return { user: firebaseSessionUser(decoded.uid, decoded.email ?? normalizedEmail, decoded.name) };
+  }
+
+  const repo = getRepository();
 
   if (isSupabaseConfigured()) {
     const supabaseAuth = await getSupabaseAuthServerClient();
@@ -159,7 +194,32 @@ export async function loginAdmin(
   return { user: sessionUser };
 }
 
+function firebaseSessionUser(uid: string, email: string, name?: string): AdminSessionUser {
+  return {
+    id: uid,
+    email,
+    full_name: name || "Portfolio Administrator",
+    role: "super_admin",
+  };
+}
+
 export async function logoutAdmin(): Promise<void> {
+  if (isFirebaseConfigured()) {
+    const store = await cookies();
+    const cookie = store.get(SESSION_COOKIE)?.value;
+    if (cookie) {
+      const decoded = await verifyFirebaseSessionCookie(cookie);
+      if (decoded) {
+        try {
+          await getAdminAuth().revokeRefreshTokens(decoded.uid);
+        } catch {
+          // best effort: the cookie is still deleted below
+        }
+      }
+    }
+    store.delete(SESSION_COOKIE);
+    return;
+  }
   if (isSupabaseConfigured()) {
     const supabaseAuth = await getSupabaseAuthServerClient();
     if (supabaseAuth) {
@@ -171,6 +231,15 @@ export async function logoutAdmin(): Promise<void> {
 }
 
 export async function getAdminSession(): Promise<AdminSessionUser | null> {
+  if (isFirebaseConfigured()) {
+    const store = await cookies();
+    const cookie = store.get(SESSION_COOKIE)?.value;
+    if (!cookie) return null;
+    const decoded = await verifyFirebaseSessionCookie(cookie);
+    if (!decoded || !isAllowedAdminEmail(decoded.email)) return null;
+    return firebaseSessionUser(decoded.uid, decoded.email!, decoded.name);
+  }
+
   const repo = getRepository();
 
   if (isSupabaseConfigured()) {

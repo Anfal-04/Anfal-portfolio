@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { adminFetch } from "@/lib/admin-fetch";
 import {
   BellRing,
   Check,
@@ -97,7 +98,7 @@ export function InboxSocialPanel({
     id: string,
     status: ContactMessage["status"]
   ) => {
-    await fetch(`/api/admin/messages/${id}`, {
+    await adminFetch(`/api/admin/messages/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status }),
@@ -108,14 +109,14 @@ export function InboxSocialPanel({
 
   const deleteMsg = async (id: string) => {
     if (!confirm("Delete this contact message permanently?")) return;
-    await fetch(`/api/admin/messages/${id}`, { method: "DELETE" });
+    await adminFetch(`/api/admin/messages/${id}`, { method: "DELETE" });
     await loadAll();
     onMessagesChanged?.();
   };
 
   const addSocial = async (e: FormEvent) => {
     e.preventDefault();
-    await fetch("/api/admin/social-links", {
+    await adminFetch("/api/admin/social-links", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -145,7 +146,7 @@ export function InboxSocialPanel({
   const saveEditSocial = async (e: FormEvent) => {
     e.preventDefault();
     if (!editingSocialId) return;
-    await fetch(`/api/admin/social-links/${editingSocialId}`, {
+    await adminFetch(`/api/admin/social-links/${editingSocialId}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -161,7 +162,7 @@ export function InboxSocialPanel({
   };
 
   const toggleSocialVisibility = async (link: SocialLink) => {
-    await fetch(`/api/admin/social-links/${link.id}`, {
+    await adminFetch(`/api/admin/social-links/${link.id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ is_visible: !link.is_visible }),
@@ -171,7 +172,7 @@ export function InboxSocialPanel({
 
   const deleteSocial = async (id: string) => {
     if (!confirm("Delete this social link?")) return;
-    await fetch(`/api/admin/social-links/${id}`, { method: "DELETE" });
+    await adminFetch(`/api/admin/social-links/${id}`, { method: "DELETE" });
     if (editingSocialId === id) setEditingSocialId(null);
     await loadAll();
   };

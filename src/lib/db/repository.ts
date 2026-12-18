@@ -23,7 +23,7 @@ import type {
 import type { RagRetrievalHit } from "@/types/ai";
 
 export interface PortfolioRepository {
-  readonly provider: "supabase" | "local";
+  readonly provider: "supabase" | "local" | "firebase";
 
   getPublicPortfolioSnapshot(): Promise<PortfolioSnapshot>;
 

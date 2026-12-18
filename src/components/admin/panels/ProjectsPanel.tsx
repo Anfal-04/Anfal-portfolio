@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { adminFetch } from "@/lib/admin-fetch";
 import {
   Edit3,
   Loader2,
@@ -165,14 +166,14 @@ export function ProjectsPanel() {
 
   const handleDelete = async (id: string) => {
     if (!confirm("Delete this project permanently?")) return;
-    await fetch(`/api/admin/projects/${id}`, { method: "DELETE" });
+    await adminFetch(`/api/admin/projects/${id}`, { method: "DELETE" });
     await load();
   };
 
   const handleAddCategory = async (e: FormEvent) => {
     e.preventDefault();
     if (!newCatName.trim()) return;
-    await fetch("/api/admin/categories", {
+    await adminFetch("/api/admin/categories", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name: newCatName.trim(), accent_color: "#8b5cf6" }),

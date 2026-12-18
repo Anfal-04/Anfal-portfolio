@@ -1,0 +1,16 @@
+rules_version = '2';
+
+// The portfolio reads and writes Firestore ONLY from the server (Next.js API
+// routes + server components) through the Firebase Admin SDK, which bypasses
+// these rules and enforces admin authorisation itself.
+//
+// Therefore no browser client needs direct access. Denying everything is the
+// strictest correct policy: visitors cannot read contact messages, chatbot
+// logs or analytics, and nobody can write through the client SDK.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

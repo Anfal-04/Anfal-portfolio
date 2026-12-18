@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { adminFetch } from "@/lib/admin-fetch";
 import { Plus, Trash2 } from "lucide-react";
 import type { Achievement, Education, Experience } from "@/types/database";
 
@@ -57,7 +58,7 @@ export function CareerPanel() {
 
   const addExperience = async (e: FormEvent) => {
     e.preventDefault();
-    await fetch("/api/admin/experience", {
+    await adminFetch("/api/admin/experience", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -89,7 +90,7 @@ export function CareerPanel() {
 
   const addEducation = async (e: FormEvent) => {
     e.preventDefault();
-    await fetch("/api/admin/education", {
+    await adminFetch("/api/admin/education", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -111,7 +112,7 @@ export function CareerPanel() {
 
   const addAchievement = async (e: FormEvent) => {
     e.preventDefault();
-    await fetch("/api/admin/achievements", {
+    await adminFetch("/api/admin/achievements", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -269,7 +270,7 @@ export function CareerPanel() {
                 <button
                   type="button"
                   onClick={async () => {
-                    await fetch(`/api/admin/experience/${item.id}`, {
+                    await adminFetch(`/api/admin/experience/${item.id}`, {
                       method: "DELETE",
                     });
                     await loadAll();
@@ -362,7 +363,7 @@ export function CareerPanel() {
                 <button
                   type="button"
                   onClick={async () => {
-                    await fetch(`/api/admin/education/${edu.id}`, {
+                    await adminFetch(`/api/admin/education/${edu.id}`, {
                       method: "DELETE",
                     });
                     await loadAll();
@@ -442,7 +443,7 @@ export function CareerPanel() {
                 <button
                   type="button"
                   onClick={async () => {
-                    await fetch(`/api/admin/achievements/${a.id}`, {
+                    await adminFetch(`/api/admin/achievements/${a.id}`, {
                       method: "DELETE",
                     });
                     await loadAll();

@@ -16,6 +16,9 @@ export async function GET() {
     settings,
     envStatus: {
       openAiConfigured: Boolean(process.env.OPENAI_API_KEY),
+      firebaseConfigured: Boolean(
+        process.env.FIREBASE_PROJECT_ID && process.env.FIREBASE_CLIENT_EMAIL && process.env.FIREBASE_PRIVATE_KEY
+      ),
       supabaseConfigured: Boolean(
         process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY
       ),

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { adminFetch } from "@/lib/admin-fetch";
 import { Check, Edit3, Plus, Trash2, X } from "lucide-react";
 import type { Skill } from "@/types/database";
 
@@ -118,7 +119,7 @@ export function SkillsPanel() {
     setSkills((prev) =>
       prev.map((s) => (s.id === skill.id ? { ...s, proficiency: nextVal } : s))
     );
-    await fetch(`/api/admin/skills/${skill.id}`, {
+    await adminFetch(`/api/admin/skills/${skill.id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ proficiency: nextVal }),
@@ -127,7 +128,7 @@ export function SkillsPanel() {
 
   const handleDelete = async (id: string) => {
     if (!confirm("Delete this skill from your portfolio?")) return;
-    await fetch(`/api/admin/skills/${id}`, { method: "DELETE" });
+    await adminFetch(`/api/admin/skills/${id}`, { method: "DELETE" });
     if (editingId === id) setEditingId(null);
     await load();
   };

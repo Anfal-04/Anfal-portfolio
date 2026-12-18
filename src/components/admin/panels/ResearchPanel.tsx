@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { adminFetch } from "@/lib/admin-fetch";
 import { Plus, Trash2 } from "lucide-react";
 import type { BlogPost, Publication } from "@/types/database";
 import { FileUploadField } from "../FileUploadField";
@@ -44,7 +45,7 @@ export function ResearchPanel() {
 
   const addPublication = async (e: FormEvent) => {
     e.preventDefault();
-    await fetch("/api/admin/publications", {
+    await adminFetch("/api/admin/publications", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -77,7 +78,7 @@ export function ResearchPanel() {
 
   const addBlog = async (e: FormEvent) => {
     e.preventDefault();
-    await fetch("/api/admin/blog", {
+    await adminFetch("/api/admin/blog", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -244,7 +245,7 @@ export function ResearchPanel() {
                 <button
                   type="button"
                   onClick={async () => {
-                    await fetch(`/api/admin/publications/${pub.id}`, {
+                    await adminFetch(`/api/admin/publications/${pub.id}`, {
                       method: "DELETE",
                     });
                     await loadAll();
@@ -332,7 +333,7 @@ export function ResearchPanel() {
                 <button
                   type="button"
                   onClick={async () => {
-                    await fetch(`/api/admin/blog/${bp.id}`, {
+                    await adminFetch(`/api/admin/blog/${bp.id}`, {
                       method: "DELETE",
                     });
                     await loadAll();

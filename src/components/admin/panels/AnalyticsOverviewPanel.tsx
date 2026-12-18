@@ -140,7 +140,7 @@ export function AnalyticsOverviewPanel({
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-purple-500/40 bg-purple-500/10 px-3 py-1 font-mono text-[11px] font-medium text-purple-600 dark:text-purple-300">
             <Database className="h-3.5 w-3.5" />
-            DB: {data.provider === "supabase" ? "Supabase PostgreSQL" : "Local SQLite"}
+            DB: {data.provider === "firebase" ? "Firebase Firestore" : data.provider === "supabase" ? "Supabase PostgreSQL" : "Local SQLite"}
           </span>
           <span
             className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[11px] font-medium ${

@@ -62,6 +62,20 @@ export async function POST(request: NextRequest) {
     const existingMessages = await repo.listContactMessages();
     const now = Date.now();
     const normalizedIncoming = cleanMessage.toLowerCase().replace(/\s+/g, " ").trim();
+    // Persistent (database-backed) rate limit: the in-memory limiter above is
+    // per serverless instance, so also count recent stored messages per visitor.
+    const recentFromVisitor = existingMessages.filter(
+      (m) =>
+        m.ip_hash === ipHash &&
+        now - new Date(m.created_at).getTime() < 10 * 60 * 1000
+    ).length;
+    if (recentFromVisitor >= 5) {
+      return NextResponse.json(
+        { error: "Too many messages sent. Please try again in a few minutes." },
+        { status: 429 }
+      );
+    }
+
     const isDuplicate = existingMessages.some((existing) => {
       const ageMs = now - new Date(existing.created_at).getTime();
       if (ageMs < 0 || ageMs > DUPLICATE_WINDOW_MS) return false;

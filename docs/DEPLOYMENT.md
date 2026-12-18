@@ -72,3 +72,12 @@ This creates (or locates) your email/password in **Supabase Auth** and links `au
 - [ ] Sign in at `/admin/login`, replace placeholder profile/projects/CV, and click **Sync & Re-Embed Portfolio DB**.
 - [ ] Open the floating AI widget on `/` and verify streaming LangGraph tool invocations and grounded responses.
 - [ ] Submit a test inquiry in `#contact` and confirm it arrives inside `/admin -> Messages & Social`.
+
+## Firebase backend (recommended for Vercel)
+
+On Vercel the filesystem is read-only/ephemeral and every request can hit a different
+serverless instance. Without a real database the app falls back to per-instance
+SQLite/in-memory data, so admin edits are lost. Configure Firebase to persist them.
+
+See `FIREBASE_SETUP.md` in the repository root for the exact console steps and the
+Vercel environment variables.

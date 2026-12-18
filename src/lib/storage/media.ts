@@ -1,10 +1,16 @@
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { getAdminBucket, isFirebaseConfigured } from "@/lib/firebase/admin";
 import {
   getSupabaseServiceClient,
   isSupabaseConfigured,
 } from "@/lib/db/supabase-client";
+
+const FIREBASE_UPLOAD_PREFIX = "portfolio/";
+
+// Vercel serverless functions reject request bodies above 4.5 MB.
+const VERCEL_BODY_LIMIT = 4 * 1024 * 1024;
 
 export type UploadKind = "image" | "video" | "document";
 
@@ -78,7 +84,7 @@ export interface StoredFileResult {
   filename: string;
   mimeType: string;
   sizeBytes: number;
-  storage: "supabase" | "local";
+  storage: "supabase" | "local" | "firebase";
 }
 
 export async function storeUploadedFile(
@@ -90,9 +96,12 @@ export async function storeUploadedFile(
     throw new Error(`Unsupported file type (${mime}) for ${kind} upload.`);
   }
 
-  if (file.size > MAX_BYTES[kind]) {
+  const maxBytes = process.env.VERCEL
+    ? Math.min(MAX_BYTES[kind], VERCEL_BODY_LIMIT)
+    : MAX_BYTES[kind];
+  if (file.size > maxBytes) {
     throw new Error(
-      `File exceeds maximum size limit (${Math.round(MAX_BYTES[kind] / 1024 / 1024)} MB).`
+      `File exceeds maximum size limit (${Math.round((maxBytes / 1024 / 1024) * 10) / 10} MB).`
     );
   }
 
@@ -110,6 +119,27 @@ export async function storeUploadedFile(
     .slice(0, 48) || kind;
   const ext = EXT_MAP[mime] || "";
   const uniqueName = `${Date.now()}-${crypto.randomBytes(4).toString("hex")}-${safeBase}${ext}`;
+
+  if (isFirebaseConfigured()) {
+    const bucket = getAdminBucket();
+    const objectPath = `${FIREBASE_UPLOAD_PREFIX}${kind}s/${uniqueName}`;
+    const downloadToken = crypto.randomUUID();
+    await bucket.file(objectPath).save(buffer, {
+      resumable: false,
+      contentType: mime,
+      metadata: {
+        cacheControl: "public, max-age=31536000, immutable",
+        metadata: { firebaseStorageDownloadTokens: downloadToken },
+      },
+    });
+    return {
+      url: `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodeURIComponent(objectPath)}?alt=media&token=${downloadToken}`,
+      filename: file.name,
+      mimeType: mime,
+      sizeBytes: buffer.length,
+      storage: "firebase",
+    };
+  }
 
   if (isSupabaseConfigured()) {
     const supabase = getSupabaseServiceClient();
@@ -154,4 +184,28 @@ export async function storeUploadedFile(
     sizeBytes: buffer.length,
     storage: "local",
   };
+}
+
+/**
+ * Deletes a previously uploaded Firebase Storage object by its public URL.
+ * Only objects under the portfolio upload prefix in our own bucket can be
+ * removed, so this can never delete arbitrary files.
+ */
+export async function deleteStoredFile(url: string): Promise<boolean> {
+  if (!isFirebaseConfigured()) return false;
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return false;
+  }
+  if (parsed.hostname !== "firebasestorage.googleapis.com") return false;
+  const match = parsed.pathname.match(/^\/v0\/b\/([^/]+)\/o\/(.+)$/);
+  if (!match) return false;
+  const bucket = getAdminBucket();
+  const objectPath = decodeURIComponent(match[2]);
+  if (match[1] !== bucket.name || !objectPath.startsWith(FIREBASE_UPLOAD_PREFIX)) return false;
+  if (objectPath.includes("..")) return false;
+  await bucket.file(objectPath).delete({ ignoreNotFound: true });
+  return true;
 }

@@ -350,7 +350,7 @@ export interface PortfolioSnapshot {
 }
 
 export interface AnalyticsDashboardSummary {
-  provider: "supabase" | "local";
+  provider: "supabase" | "local" | "firebase";
   openAiConfigured: boolean;
   totals: {
     pageViews30d: number;

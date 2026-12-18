@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { adminFetch } from "@/lib/admin-fetch";
 import {
   CheckCircle2,
   Database,
@@ -62,7 +63,7 @@ export function AiSeoPanel() {
     if (!settings) return;
     setSaving(true);
     setFeedback(null);
-    const res = await fetch("/api/admin/settings", {
+    const res = await adminFetch("/api/admin/settings", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(settings),
@@ -76,7 +77,7 @@ export function AiSeoPanel() {
   const syncKnowledgeBase = async () => {
     setSyncing(true);
     setFeedback(null);
-    const res = await fetch("/api/admin/knowledge/sync", { method: "POST" });
+    const res = await adminFetch("/api/admin/knowledge/sync", { method: "POST" });
     const data = await res.json();
     if (res.ok) {
       setFeedback(
@@ -92,7 +93,7 @@ export function AiSeoPanel() {
   const addCustomDoc = async (e: FormEvent) => {
     e.preventDefault();
     if (!docTitle.trim() || !docContent.trim()) return;
-    await fetch("/api/admin/knowledge", {
+    await adminFetch("/api/admin/knowledge", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -488,7 +489,7 @@ export function AiSeoPanel() {
               <button
                 type="button"
                 onClick={async () => {
-                  await fetch(`/api/admin/knowledge/${doc.id}`, {
+                  await adminFetch(`/api/admin/knowledge/${doc.id}`, {
                     method: "DELETE",
                   });
                   await loadAll();

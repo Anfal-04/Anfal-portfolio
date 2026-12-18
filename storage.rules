@@ -1,0 +1,16 @@
+rules_version = '2';
+
+// Uploads go through the authenticated admin API (Admin SDK), never directly
+// from the browser, so client writes are denied. Files under portfolio/ are
+// public-read because they are shown on the public website.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /portfolio/{allPaths=**} {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

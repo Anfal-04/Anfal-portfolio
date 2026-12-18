@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/auth/session";
-import { storeUploadedFile, type UploadKind } from "@/lib/storage/media";
+import { deleteStoredFile, storeUploadedFile, type UploadKind } from "@/lib/storage/media";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 import { logServer } from "@/lib/security/logger";
 
@@ -35,5 +35,27 @@ export async function POST(request: NextRequest) {
       { error: error instanceof Error ? error.message : "Upload failed." },
       { status: 400 }
     );
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  const { errorResponse } = await requireAdminApi(["super_admin", "admin"]);
+  if (errorResponse) return errorResponse;
+  try {
+    const body = (await request.json()) as { url?: unknown };
+    if (typeof body.url !== "string") {
+      return NextResponse.json({ error: "url is required." }, { status: 400 });
+    }
+    const deleted = await deleteStoredFile(body.url);
+    if (!deleted) {
+      return NextResponse.json(
+        { error: "File not found in portfolio storage or deletion not supported." },
+        { status: 404 }
+      );
+    }
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    logServer("error", { event: "admin_upload_delete_failed", error });
+    return NextResponse.json({ error: "Could not delete file." }, { status: 500 });
   }
 }

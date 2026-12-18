@@ -1,5 +1,7 @@
 import type { PortfolioRepository } from "./repository";
 import { isSupabaseConfigured } from "./supabase-client";
+import { isFirebaseConfigured, getAdminFirestore } from "@/lib/firebase/admin";
+import { FirebaseRepository } from "./firebase-repo";
 import { LocalSqliteRepository } from "./local-sqlite";
 import { MemoryRepository } from "./memory-repo";
 import { SupabaseRepository } from "./supabase-repo";
@@ -9,7 +11,8 @@ const globalForRepo = globalThis as unknown as {
   __portfolioRepository?: PortfolioRepository;
 };
 
-export function getDatabaseProvider(): "supabase" | "local" {
+export function getDatabaseProvider(): "firebase" | "supabase" | "local" {
+  if (isFirebaseConfigured()) return "firebase";
   return isSupabaseConfigured() ? "supabase" : "local";
 }
 
@@ -19,7 +22,11 @@ export function getRepository(): PortfolioRepository {
   }
 
   let repo: PortfolioRepository;
-  if (isSupabaseConfigured()) {
+  if (isFirebaseConfigured()) {
+    repo = new FirebaseRepository(
+      getAdminFirestore() as unknown as ConstructorParameters<typeof FirebaseRepository>[0]
+    );
+  } else if (isSupabaseConfigured()) {
     repo = new SupabaseRepository();
   } else {
     try {

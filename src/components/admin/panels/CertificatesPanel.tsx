@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { adminFetch } from "@/lib/admin-fetch";
 import {
   Award,
   Check,
@@ -116,7 +117,7 @@ export function CertificatesPanel() {
 
   const handleDelete = async (id: string) => {
     if (!confirm("Delete this certificate permanently?")) return;
-    await fetch(`/api/admin/achievements/${id}`, { method: "DELETE" });
+    await adminFetch(`/api/admin/achievements/${id}`, { method: "DELETE" });
     await load();
   };
 
