@@ -21,13 +21,13 @@ export const SEED_PROFILE: Profile = {
   tagline:
     "Building intelligent systems with Python, Data Structures, NumPy, Pandas, and Scikit-learn — actively seeking AI/ML internship opportunities.",
   short_bio:
-    "Motivated 4th semester BS Artificial Intelligence student at Sir Syed CASE Institute of Technology (SS CASE IT), Islamabad with a strong foundation in Python programming, Data Structures, and core AI concepts.",
+    "Motivated 5th semester BS Artificial Intelligence student at Sir Syed CASE Institute of Technology (SS CASE IT), Islamabad with a strong foundation in Python programming, Data Structures, and core AI concepts.",
   full_bio:
-    "Motivated 4th semester BS Artificial Intelligence student with a strong foundation in Python programming, Data Structures, and core AI concepts. Skilled in problem solving and basic Machine Learning techniques using libraries such as NumPy, Pandas, and Scikit-learn.\n\nPassionate about building intelligent systems and continuously improving technical skills through academic and self-directed projects, collaborative team development, and hands-on dataset analysis. Fluent in English and based in Islamabad, Pakistan.",
+    "Motivated 5th semester BS Artificial Intelligence student with a strong foundation in Python programming, Data Structures, and core AI concepts. Skilled in problem solving and basic Machine Learning techniques using libraries such as NumPy, Pandas, and Scikit-learn.\n\nPassionate about building intelligent systems and continuously improving technical skills through academic and self-directed projects, collaborative team development, and hands-on dataset analysis. Fluent in English and based in Islamabad, Pakistan.",
   career_objectives:
     "Currently seeking AI and Machine Learning internship opportunities to apply Python, data preprocessing, and modeling fundamentals while gaining hands-on industry experience.",
   professional_journey:
-    "Pursuing a Bachelor of Science in Artificial Intelligence (BS AI) at Sir Syed CASE Institute of Technology (SS CASE IT), Islamabad (2024 – Expected 2028, currently 4th Semester). Actively building and testing ML models on small-scale datasets, practicing Data Structures and Algorithms, managing codebases with Git and GitHub, and exploring advanced ML evaluation metrics and optimization techniques.",
+    "Pursuing a Bachelor of Science in Artificial Intelligence (BS AI) at Sir Syed CASE Institute of Technology (SS CASE IT), Islamabad (2024 – Expected 2028, currently 5th Semester). Actively building and testing ML models on small-scale datasets, practicing Data Structures and Algorithms, managing codebases with Git and GitHub, and exploring advanced ML evaluation metrics and optimization techniques.",
   avatar_url: "/images/profile.jpg",
   cv_url: "/uploads/Muhammad_Anfal_CV.pdf",
   cv_filename: "Muhammad_Anfal_CV.pdf",
@@ -421,7 +421,7 @@ export const SEED_EDUCATION: Education[] = [
       "Core Artificial Intelligence Concepts",
       "Machine Learning Fundamentals",
     ],
-    honors: ["4th Semester", "Expected Graduation: 2028", "Language: English"],
+    honors: ["5th Semester", "Expected Graduation: 2028", "Language: English"],
     sort_order: 1,
     created_at: NOW,
     updated_at: NOW,
