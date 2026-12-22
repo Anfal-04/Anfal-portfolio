@@ -38,6 +38,7 @@ export function InboxSocialPanel({
   const [socialLinks, setSocialLinks] = useState<SocialLink[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Message search & filtering
   const [searchQuery, setSearchQuery] = useState("");
@@ -60,14 +61,40 @@ export function InboxSocialPanel({
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [mRes, sRes, pRes] = await Promise.all([
-        fetch("/api/admin/messages", { cache: "no-store" }).then((r) => r.json()),
-        fetch("/api/admin/social-links", { cache: "no-store" }).then((r) => r.json()),
-        fetch("/api/admin/profile", { cache: "no-store" }).then((r) => r.json()),
+      const [mResponse, sResponse, pResponse] = await Promise.all([
+        fetch("/api/admin/messages", { cache: "no-store" }),
+        fetch("/api/admin/social-links", { cache: "no-store" }),
+        fetch("/api/admin/profile", { cache: "no-store" }),
       ]);
+      const [mRes, sRes, pRes] = await Promise.all([
+        mResponse.json(),
+        sResponse.json(),
+        pResponse.json(),
+      ]);
+
+      const failedResponse = [mResponse, sResponse, pResponse].find(
+        (response) => !response.ok
+      );
+      if (failedResponse) {
+        const failedBody =
+          failedResponse === mResponse
+            ? mRes
+            : failedResponse === sResponse
+              ? sRes
+              : pRes;
+        throw new Error(
+          failedBody.error || `Unable to load admin data (${failedResponse.status}).`
+        );
+      }
+
       setMessages(mRes.messages || []);
       setSocialLinks(sRes.socialLinks || []);
       setProfile(pRes.profile || null);
+      setLoadError(null);
+    } catch (err) {
+      setLoadError(
+        err instanceof Error ? err.message : "Unable to load inbox and social data."
+      );
     } finally {
       setLoading(false);
     }
@@ -209,6 +236,22 @@ export function InboxSocialPanel({
             Refresh
           </button>
         </div>
+
+        {loadError && (
+          <div
+            role="alert"
+            className="rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-500"
+          >
+            {loadError}
+            <button
+              type="button"
+              onClick={loadAll}
+              className="ml-2 font-semibold underline underline-offset-2"
+            >
+              Try again
+            </button>
+          </div>
+        )}
 
         {/* Search & Status Filters */}
         <div className="glass-card p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
