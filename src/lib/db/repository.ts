@@ -28,7 +28,7 @@ export interface PortfolioRepository {
   getPublicPortfolioSnapshot(): Promise<PortfolioSnapshot>;
 
   // Profile
-  getProfile(): Promise<Profile>;
+  getProfile(allowMissingTable?: boolean): Promise<Profile>;
   updateProfile(data: Partial<Omit<Profile, "id" | "updated_at">>): Promise<Profile>;
 
   // Categories
