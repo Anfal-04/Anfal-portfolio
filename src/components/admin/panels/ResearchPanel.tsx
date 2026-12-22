@@ -9,7 +9,8 @@ import { FileUploadField } from "../FileUploadField";
 export function ResearchPanel() {
   const [subTab, setSubTab] = useState<"publications" | "blog">("publications");
   const [publications, setPublications] = useState<Publication[]>([]);
-  const [blogPosts, setBlogPosts] = useState<BlogPost[]>([]);\n  const [error, setError] = useState<string | null>(null);
+  const [blogPosts, setBlogPosts] = useState<BlogPost[]>([]);
+  const [error, setError] = useState<string | null>(null);
 
   // Publication form
   const [pubTitle, setPubTitle] = useState("");
