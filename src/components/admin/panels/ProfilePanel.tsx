@@ -64,6 +64,14 @@ export function ProfilePanel() {
     );
   }
 
+  if (!profile) {
+    return (
+      <div role="alert" className="glass-card p-6 text-sm text-red-500">
+        {error || "Profile could not be loaded. Please refresh and try again."}
+      </div>
+    );
+  }
+
   return (
     <form onSubmit={handleSave} className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
