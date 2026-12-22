@@ -480,6 +480,17 @@ export class SupabaseRepository implements PortfolioRepository {
       .order("sort_order", { ascending: true });
     if (!includeHidden) query = query.eq("is_visible", true);
     const { data, error } = await query;
+
+    // Public prerender must remain available if PostgREST has not refreshed
+    // its schema cache yet. Keep admin reads strict so configuration issues
+    // remain visible instead of silently hiding editable records.
+    if (
+      !includeHidden &&
+      (error?.code === "PGRST205" ||
+        error?.message?.includes("Could not find the table 'public.social_links' in the schema cache"))
+    ) {
+      return [];
+    }
     if (error) throw new Error(error.message);
     return (data ?? []) as SocialLink[];
   }
