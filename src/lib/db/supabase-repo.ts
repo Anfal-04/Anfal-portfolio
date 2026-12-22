@@ -561,6 +561,16 @@ export class SupabaseRepository implements PortfolioRepository {
       .select("*")
       .limit(1)
       .maybeSingle();
+
+    // During a fresh Supabase project setup, PostgREST can temporarily lack
+    // this table in its schema cache even when the table exists in Postgres.
+    // Keep public pages renderable with safe defaults; do not hide other errors.
+    if (
+      error?.code === "PGRST205" ||
+      error?.message?.includes("Could not find the table 'public.site_settings' in the schema cache")
+    ) {
+      return SEED_SETTINGS;
+    }
     if (error) throw new Error(error.message);
     return (data as SiteSettings) ?? SEED_SETTINGS;
   }
