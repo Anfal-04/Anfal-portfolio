@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { CheckCircle2, FileText, Loader2, Save } from "lucide-react";
+import { adminFetch } from "@/lib/admin-fetch";
 import type { Profile } from "@/types/database";
 import { FileUploadField } from "../FileUploadField";
 
@@ -13,11 +14,20 @@ export function ProfilePanel() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/admin/profile", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((d) => setProfile(d.profile))
-      .catch(() => setError("Failed to load profile"))
-      .finally(() => setLoading(false));
+    const load = async () => {
+      try {
+        const res = await adminFetch("/api/admin/profile", { cache: "no-store" });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Failed to load profile");
+        if (!data.profile) throw new Error("Profile data was not returned by the server");
+        setProfile(data.profile);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to load profile");
+      } finally {
+        setLoading(false);
+      }
+    };
+    void load();
   }, []);
 
   const handleSave = async (e: FormEvent) => {
@@ -27,12 +37,12 @@ export function ProfilePanel() {
     setError(null);
     setStatusMsg(null);
     try {
-      const res = await fetch("/api/admin/profile", {
+      const res = await adminFetch("/api/admin/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(profile),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(data.error || "Failed to save profile");
       } else {
@@ -46,7 +56,7 @@ export function ProfilePanel() {
     }
   };
 
-  if (loading || !profile) {
+  if (loading) {
     return (
       <div className="glass-card p-8 text-sm text-muted-foreground">
         Loading profile editor...
