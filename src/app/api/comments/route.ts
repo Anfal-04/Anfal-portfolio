@@ -6,6 +6,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 import { getClientIp, hashIp, sanitizeText } from "@/lib/security/sanitize";
+import { isFirebaseConfigured, getAdminFirestore } from "@/lib/firebase/admin";
 
 export const dynamic = "force-dynamic";
 
@@ -104,6 +105,34 @@ function tryOpenCommentsSqlite(): SqliteDbLike | null {
 }
 
 export async function GET() {
+  // In production, comments must use the same persistent Firestore backend as
+  // the rest of the portfolio. Vercel's local filesystem is ephemeral.
+  if (isFirebaseConfigured()) {
+    try {
+      const snapshot = await getAdminFirestore()
+        .collection("portfolio_comments")
+        .orderBy("created_at", "desc")
+        .limit(40)
+        .get();
+      const comments: CommentRecord[] = snapshot.docs.map((doc) => {
+        const data = doc.data() ?? {};
+        return {
+          id: doc.id,
+          author_name: String(data.author_name ?? ""),
+          content: String(data.content ?? ""),
+          is_owner: Boolean(data.is_owner),
+          created_at: String(data.created_at ?? ""),
+        };
+      });
+      return NextResponse.json({ comments });
+    } catch {
+      return NextResponse.json(
+        { error: "Could not load comments from the database." },
+        { status: 500 }
+      );
+    }
+  }
+
   const db = tryOpenCommentsSqlite();
   if (!db) {
     return NextResponse.json({ comments: getMemoryComments() });
@@ -160,8 +189,20 @@ export async function POST(request: NextRequest) {
       created_at: new Date().toISOString(),
     };
 
-    const db = tryOpenCommentsSqlite();
-    if (db) {
+    if (isFirebaseConfigured()) {
+      await getAdminFirestore()
+        .collection("portfolio_comments")
+        .doc(record.id)
+        .create({
+          author_name: record.author_name,
+          content: record.content,
+          is_owner: record.is_owner,
+          ip_hash: ipHash,
+          created_at: record.created_at,
+        });
+    } else {
+      const db = tryOpenCommentsSqlite();
+      if (db) {
       try {
         db.prepare(
           `INSERT INTO portfolio_comments (id, author_name, content, is_owner, ip_hash, created_at)
@@ -176,8 +217,9 @@ export async function POST(request: NextRequest) {
       } finally {
         db.close?.();
       }
-    } else {
-      getMemoryComments().unshift(record);
+      } else {
+        getMemoryComments().unshift(record);
+      }
     }
 
     return NextResponse.json({ comment: record }, { status: 201 });
