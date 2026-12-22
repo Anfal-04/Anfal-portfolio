@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import {
   motion,
@@ -93,12 +93,15 @@ export function HeroSection({
   const orbParallaxY = useTransform(scrollYProgress, [0, 1], [0, 60]);
   const orbParallaxYAlt = useTransform(scrollYProgress, [0, 1], [0, -45]);
 
-  const typewriterPhrases = [
-    profile.headline || "BS Artificial Intelligence Student",
-    "Python & Machine Learning Developer",
-    "NumPy, Pandas & Scikit-learn Enthusiast",
-    profile.availability_text || "Seeking AI / ML Internship Opportunities",
-  ];
+  const typewriterPhrases = useMemo(
+    () => [
+      profile.headline || "BS Artificial Intelligence Student",
+      "Python & Machine Learning Developer",
+      "NumPy, Pandas & Scikit-learn Enthusiast",
+      profile.availability_text || "Seeking AI / ML Internship Opportunities",
+    ],
+    [profile.headline, profile.availability_text]
+  );
   const typed = useTypewriter(typewriterPhrases);
 
   const githubLink = socialLinks.find((l) =>

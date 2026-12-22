@@ -70,8 +70,14 @@ export function ProjectsPanel() {
     try {
       const res = await fetch("/api/admin/projects", { cache: "no-store" });
       const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Unable to load projects.");
+      }
       setProjects(data.projects || []);
       setCategories(data.categories || []);
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to load projects.");
     } finally {
       setLoading(false);
     }
@@ -147,7 +153,7 @@ export function ProjectsPanel() {
       const url = editing.id
         ? `/api/admin/projects/${editing.id}`
         : "/api/admin/projects";
-      const res = await fetch(url, {
+      const res = await adminFetch(url, {
         method: editing.id ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -159,6 +165,8 @@ export function ProjectsPanel() {
         setEditing(null);
         await load();
       }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save project.");
     } finally {
       setSaving(false);
     }
@@ -434,6 +442,11 @@ export function ProjectsPanel() {
       )}
 
       {/* Projects List */}
+      {error && !editing && (
+        <p role="alert" className="rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-500">
+          {error}
+        </p>
+      )}
       {loading ? (
         <div className="glass-card p-6 text-sm text-muted-foreground">
           Loading projects...
