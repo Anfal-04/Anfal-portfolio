@@ -9,7 +9,7 @@ import { FileUploadField } from "../FileUploadField";
 export function ResearchPanel() {
   const [subTab, setSubTab] = useState<"publications" | "blog">("publications");
   const [publications, setPublications] = useState<Publication[]>([]);
-  const [blogPosts, setBlogPosts] = useState<BlogPost[]>([]);
+  const [blogPosts, setBlogPosts] = useState<BlogPost[]>([]);\n  const [error, setError] = useState<string | null>(null);
 
   // Publication form
   const [pubTitle, setPubTitle] = useState("");
@@ -31,78 +31,100 @@ export function ResearchPanel() {
   const [blogCover, setBlogCover] = useState("");
 
   const loadAll = async () => {
-    const [pRes, bRes] = await Promise.all([
-      fetch("/api/admin/publications", { cache: "no-store" }).then((r) => r.json()),
-      fetch("/api/admin/blog", { cache: "no-store" }).then((r) => r.json()),
-    ]);
-    setPublications(pRes.publications || []);
-    setBlogPosts(bRes.blogPosts || []);
+    try {
+      const responses = await Promise.all([
+        fetch("/api/admin/publications", { cache: "no-store" }),
+        fetch("/api/admin/blog", { cache: "no-store" }),
+      ]);
+      const [pData, bData] = await Promise.all(
+        responses.map((response) => response.json().catch(() => ({})))
+      );
+      if (responses.some((response) => !response.ok)) {
+        throw new Error("Unable to load publications and blog posts.");
+      }
+      setPublications(pData.publications || []);
+      setBlogPosts(bData.blogPosts || []);
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to load research content.");
+    }
   };
 
   useEffect(() => {
-    loadAll();
+    void loadAll();
   }, []);
 
   const addPublication = async (e: FormEvent) => {
     e.preventDefault();
-    await adminFetch("/api/admin/publications", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        title: pubTitle,
-        authors: pubAuthors
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean),
-        venue: pubVenue,
-        publication_type: pubType,
-        published_date: pubDate,
-        abstract: pubAbstract,
-        pdf_url: pubPdfUrl || null,
-        arxiv_url: pubArxivUrl || null,
-        tags: pubTags
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean),
-        status: "published",
-      }),
-    });
-    setPubTitle("");
-    setPubAuthors("");
-    setPubVenue("");
-    setPubAbstract("");
-    setPubPdfUrl("");
-    setPubArxivUrl("");
-    await loadAll();
+    setError(null);
+    try {
+      const res = await adminFetch("/api/admin/publications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: pubTitle,
+          authors: pubAuthors.split(",").map((s) => s.trim()).filter(Boolean),
+          venue: pubVenue,
+          publication_type: pubType,
+          published_date: pubDate,
+          abstract: pubAbstract,
+          pdf_url: pubPdfUrl || null,
+          arxiv_url: pubArxivUrl || null,
+          tags: pubTags.split(",").map((s) => s.trim()).filter(Boolean),
+          status: "published",
+        }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setError(data.error || "Failed to publish research. Your form was kept.");
+        return;
+      }
+      setPubTitle("");
+      setPubAuthors("");
+      setPubVenue("");
+      setPubAbstract("");
+      setPubPdfUrl("");
+      setPubArxivUrl("");
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Network error while publishing research.");
+    }
   };
 
   const addBlog = async (e: FormEvent) => {
     e.preventDefault();
-    await adminFetch("/api/admin/blog", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        title: blogTitle,
-        excerpt: blogExcerpt,
-        content: blogContent,
-        cover_image_url: blogCover || null,
-        tags: blogTags
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean),
-        reading_time_minutes: blogReadTime,
-        status: "published",
-      }),
-    });
-    setBlogTitle("");
-    setBlogExcerpt("");
-    setBlogContent("");
-    setBlogCover("");
-    await loadAll();
+    setError(null);
+    try {
+      const res = await adminFetch("/api/admin/blog", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: blogTitle,
+          excerpt: blogExcerpt,
+          content: blogContent,
+          cover_image_url: blogCover || null,
+          tags: blogTags.split(",").map((s) => s.trim()).filter(Boolean),
+          reading_time_minutes: blogReadTime,
+          status: "published",
+        }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setError(data.error || "Failed to publish blog post. Your form was kept.");
+        return;
+      }
+      setBlogTitle("");
+      setBlogExcerpt("");
+      setBlogContent("");
+      setBlogCover("");
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Network error while publishing blog post.");
+    }
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6">\n      {error && <div role="alert" className="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-2.5 text-xs text-red-500">{error}</div>}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="font-display text-2xl font-bold">
