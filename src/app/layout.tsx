@@ -73,7 +73,7 @@ export default async function RootLayout({
 }) {
   const repo = getRepository();
   const [profile, settings, socialLinks] = await Promise.all([
-    repo.getProfile(),
+    repo.getProfile(true),
     repo.getSiteSettings(),
     repo.listSocialLinks(false),
   ]);
