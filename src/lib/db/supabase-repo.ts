@@ -46,7 +46,7 @@ export class SupabaseRepository implements PortfolioRepository {
       socialLinks,
       settings,
     ] = await Promise.all([
-      this.getProfile(),
+      this.getProfile(true),
       this.listCategories(),
       this.listProjects(false),
       this.listSkills(),
@@ -74,8 +74,18 @@ export class SupabaseRepository implements PortfolioRepository {
     };
   }
 
-  async getProfile(): Promise<Profile> {
+  async getProfile(allowMissingTable = false): Promise<Profile> {
     const { data, error } = await this.db.from("profile").select("*").limit(1).maybeSingle();
+
+    // Public static generation can run before PostgREST has refreshed its schema cache.
+    // Use seed content only for that public snapshot; admin reads stay strict.
+    if (
+      allowMissingTable &&
+      (error?.code === "PGRST205" ||
+        error?.message?.includes("Could not find the table 'public.profile' in the schema cache"))
+    ) {
+      return SEED_PROFILE;
+    }
     if (error) throw new Error(error.message);
     return (data as Profile) ?? SEED_PROFILE;
   }
