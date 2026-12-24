@@ -46,7 +46,7 @@ export class SupabaseRepository implements PortfolioRepository {
       socialLinks,
       settings,
     ] = await Promise.all([
-      this.getProfile(),
+      this.getProfile(true),
       this.listCategories(),
       this.listProjects(false),
       this.listSkills(),
@@ -74,8 +74,18 @@ export class SupabaseRepository implements PortfolioRepository {
     };
   }
 
-  async getProfile(): Promise<Profile> {
+  async getProfile(allowMissingTable = false): Promise<Profile> {
     const { data, error } = await this.db.from("profile").select("*").limit(1).maybeSingle();
+
+    // Public static generation can run before PostgREST has refreshed its schema cache.
+    // Use seed content only for that public snapshot; admin reads stay strict.
+    if (
+      allowMissingTable &&
+      (error?.code === "PGRST205" ||
+        error?.message?.includes("Could not find the table 'public.profile' in the schema cache"))
+    ) {
+      return SEED_PROFILE;
+    }
     if (error) throw new Error(error.message);
     return (data as Profile) ?? SEED_PROFILE;
   }
@@ -480,6 +490,17 @@ export class SupabaseRepository implements PortfolioRepository {
       .order("sort_order", { ascending: true });
     if (!includeHidden) query = query.eq("is_visible", true);
     const { data, error } = await query;
+
+    // Public prerender must remain available if PostgREST has not refreshed
+    // its schema cache yet. Keep admin reads strict so configuration issues
+    // remain visible instead of silently hiding editable records.
+    if (
+      !includeHidden &&
+      (error?.code === "PGRST205" ||
+        error?.message?.includes("Could not find the table 'public.social_links' in the schema cache"))
+    ) {
+      return [];
+    }
     if (error) throw new Error(error.message);
     return (data ?? []) as SocialLink[];
   }
@@ -561,6 +582,16 @@ export class SupabaseRepository implements PortfolioRepository {
       .select("*")
       .limit(1)
       .maybeSingle();
+
+    // During a fresh Supabase project setup, PostgREST can temporarily lack
+    // this table in its schema cache even when the table exists in Postgres.
+    // Keep public pages renderable with safe defaults; do not hide other errors.
+    if (
+      error?.code === "PGRST205" ||
+      error?.message?.includes("Could not find the table 'public.site_settings' in the schema cache")
+    ) {
+      return SEED_SETTINGS;
+    }
     if (error) throw new Error(error.message);
     return (data as SiteSettings) ?? SEED_SETTINGS;
   }

@@ -50,12 +50,14 @@ export function CertificatesPanel() {
   const load = async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/admin/achievements", { cache: "no-store" });
-      const data = await res.json();
+      const res = await adminFetch("/api/admin/achievements", { cache: "no-store" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Failed to load certificates");
       const all = (data.achievements || []) as Achievement[];
-      setCertificates(
-        all.filter((a) => a.category.toLowerCase() === "certificate")
-      );
+      setCertificates(all.filter((a) => a.category.toLowerCase() === "certificate"));
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load certificates");
     } finally {
       setLoading(false);
     }
@@ -88,7 +90,7 @@ export function CertificatesPanel() {
       const url = editing.id
         ? `/api/admin/achievements/${editing.id}`
         : "/api/admin/achievements";
-      const res = await fetch(url, {
+      const res = await adminFetch(url, {
         method: editing.id ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -117,8 +119,12 @@ export function CertificatesPanel() {
 
   const handleDelete = async (id: string) => {
     if (!confirm("Delete this certificate permanently?")) return;
-    await adminFetch(`/api/admin/achievements/${id}`, { method: "DELETE" });
-    await load();
+    try {
+      const res = await adminFetch(`/api/admin/achievements/${id}`, { method: "DELETE" });
+      if (res.ok) await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to delete certificate");
+    }
   };
 
   return (

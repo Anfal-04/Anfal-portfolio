@@ -36,26 +36,38 @@ export function AiSeoPanel() {
   const [saving, setSaving] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   // Custom knowledge document form
   const [docTitle, setDocTitle] = useState("");
   const [docContent, setDocContent] = useState("");
 
   const loadAll = async () => {
-    const [setRes, kbRes, logRes] = await Promise.all([
-      fetch("/api/admin/settings", { cache: "no-store" }).then((r) => r.json()),
-      fetch("/api/admin/knowledge", { cache: "no-store" }).then((r) => r.json()),
-      fetch("/api/admin/chatbot-logs", { cache: "no-store" }).then((r) => r.json()),
-    ]);
-    setSettings(setRes.settings || null);
-    setEnvStatus(setRes.envStatus || null);
-    setDocs(kbRes.documents || []);
-    setConversations(logRes.conversations || []);
-    setUsage(logRes.usage || []);
+    try {
+      const responses = await Promise.all([
+        fetch("/api/admin/settings", { cache: "no-store" }),
+        fetch("/api/admin/knowledge", { cache: "no-store" }),
+        fetch("/api/admin/chatbot-logs", { cache: "no-store" }),
+      ]);
+      const [setData, kbData, logData] = await Promise.all(
+        responses.map((response) => response.json().catch(() => ({})))
+      );
+      if (responses.some((response) => !response.ok)) {
+        throw new Error("Unable to load all AI/SEO dashboard data.");
+      }
+      setSettings(setData.settings || null);
+      setEnvStatus(setData.envStatus || null);
+      setDocs(kbData.documents || []);
+      setConversations(logData.conversations || []);
+      setUsage(logData.usage || []);
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to load AI/SEO dashboard data.");
+    }
   };
 
   useEffect(() => {
-    loadAll();
+    void loadAll();
   }, []);
 
   const saveSettings = async (e: FormEvent) => {
@@ -63,49 +75,74 @@ export function AiSeoPanel() {
     if (!settings) return;
     setSaving(true);
     setFeedback(null);
-    const res = await adminFetch("/api/admin/settings", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(settings),
-    });
-    if (res.ok) {
+    setError(null);
+    try {
+      const res = await adminFetch("/api/admin/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(settings),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setError(data.error || "Failed to save settings.");
+        return;
+      }
       setFeedback("SEO, AI Model & Budget Guardrail settings saved.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Network error while saving settings.");
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
   };
 
   const syncKnowledgeBase = async () => {
     setSyncing(true);
     setFeedback(null);
-    const res = await adminFetch("/api/admin/knowledge/sync", { method: "POST" });
-    const data = await res.json();
-    if (res.ok) {
-      setFeedback(
-        `Synced ${data.indexedCount} knowledge chunks (${
-          data.embeddedWithOpenAI ? "OpenAI vector embeddings" : "lexical + hybrid index"
-        }).`
-      );
+    setError(null);
+    try {
+      const res = await adminFetch("/api/admin/knowledge/sync", { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || "Knowledge-base sync failed.");
+        return;
+      }
+      setFeedback(`Synced ${data.indexedCount} knowledge chunks (${
+        data.embeddedWithOpenAI ? "OpenAI vector embeddings" : "lexical + hybrid index"
+      }).`);
       await loadAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Network error while syncing knowledge base.");
+    } finally {
+      setSyncing(false);
     }
-    setSyncing(false);
   };
 
   const addCustomDoc = async (e: FormEvent) => {
     e.preventDefault();
     if (!docTitle.trim() || !docContent.trim()) return;
-    await adminFetch("/api/admin/knowledge", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        title: docTitle.trim(),
-        source_type: "custom",
-        content: docContent.trim(),
-        is_active: true,
-      }),
-    });
-    setDocTitle("");
-    setDocContent("");
-    await loadAll();
+    setError(null);
+    try {
+      const res = await adminFetch("/api/admin/knowledge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: docTitle.trim(),
+          source_type: "custom",
+          content: docContent.trim(),
+          is_active: true,
+        }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setError(data.error || "Failed to add knowledge document. Your form was kept.");
+        return;
+      }
+      setDocTitle("");
+      setDocContent("");
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Network error while adding knowledge document.");
+    }
   };
 
   if (!settings) {
@@ -118,6 +155,7 @@ export function AiSeoPanel() {
 
   return (
     <div className="space-y-8">
+      {error && <div role="alert" className="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-2.5 text-xs text-red-500">{error}</div>}
       {/* Settings Form */}
       <form onSubmit={saveSettings} className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">

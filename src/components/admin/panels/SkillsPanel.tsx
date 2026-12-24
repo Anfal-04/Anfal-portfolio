@@ -40,9 +40,15 @@ export function SkillsPanel() {
   const load = async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/admin/skills", { cache: "no-store" });
-      const data = await res.json();
-      setSkills(data.skills || []);
+      const res = await adminFetch("/api/admin/skills", { cache: "no-store" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to load skills");
+      }
+      setSkills(Array.isArray(data.skills) ? data.skills : []);
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Network error while loading skills");
     } finally {
       setLoading(false);
     }
@@ -56,27 +62,31 @@ export function SkillsPanel() {
     e.preventDefault();
     if (!name.trim()) return;
     setError(null);
-    const res = await fetch("/api/admin/skills", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: name.trim(),
-        category,
-        proficiency,
-        years_experience: years,
-        description: description.trim() || null,
-        is_featured: isFeatured,
-        sort_order: skills.length + 1,
-      }),
-    });
-    if (!res.ok) {
+    try {
+      const res = await adminFetch("/api/admin/skills", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: name.trim(),
+          category,
+          proficiency,
+          years_experience: years,
+          description: description.trim() || null,
+          is_featured: isFeatured,
+          sort_order: skills.length + 1,
+        }),
+      });
       const data = await res.json().catch(() => ({}));
-      setError(data.error || "Failed to add skill");
-      return;
+      if (!res.ok) {
+        setError(data.error || "Failed to add skill");
+        return;
+      }
+      setName("");
+      setDescription("");
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Network error while adding skill");
     }
-    setName("");
-    setDescription("");
-    await load();
   };
 
   const startEdit = (skill: Skill) => {
@@ -94,43 +104,69 @@ export function SkillsPanel() {
     e.preventDefault();
     if (!editingId) return;
     setError(null);
-    const res = await fetch(`/api/admin/skills/${editingId}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: editName.trim(),
-        category: editCategory.trim(),
-        proficiency: editProficiency,
-        years_experience: editYears,
-        description: editDescription.trim() || null,
-        is_featured: editFeatured,
-      }),
-    });
-    if (!res.ok) {
+    try {
+      const res = await adminFetch(`/api/admin/skills/${editingId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: editName.trim(),
+          category: editCategory.trim(),
+          proficiency: editProficiency,
+          years_experience: editYears,
+          description: editDescription.trim() || null,
+          is_featured: editFeatured,
+        }),
+      });
       const data = await res.json().catch(() => ({}));
-      setError(data.error || "Failed to update skill");
-      return;
+      if (!res.ok) {
+        setError(data.error || "Failed to update skill");
+        return;
+      }
+      setEditingId(null);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Network error while updating skill");
     }
-    setEditingId(null);
-    await load();
   };
 
   const handleProficiencyChange = async (skill: Skill, nextVal: number) => {
+    setError(null);
     setSkills((prev) =>
       prev.map((s) => (s.id === skill.id ? { ...s, proficiency: nextVal } : s))
     );
-    await adminFetch(`/api/admin/skills/${skill.id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ proficiency: nextVal }),
-    });
+    try {
+      const res = await adminFetch(`/api/admin/skills/${skill.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ proficiency: nextVal }),
+      });
+      if (!res.ok) {
+        setSkills((prev) =>
+          prev.map((s) =>
+            s.id === skill.id ? { ...s, proficiency: skill.proficiency } : s
+          )
+        );
+      }
+    } catch (err) {
+      setSkills((prev) =>
+        prev.map((s) =>
+          s.id === skill.id ? { ...s, proficiency: skill.proficiency } : s
+        )
+      );
+      setError(err instanceof Error ? err.message : "Network error while saving proficiency");
+    }
   };
 
   const handleDelete = async (id: string) => {
     if (!confirm("Delete this skill from your portfolio?")) return;
-    await adminFetch(`/api/admin/skills/${id}`, { method: "DELETE" });
-    if (editingId === id) setEditingId(null);
-    await load();
+    try {
+      const res = await adminFetch(`/api/admin/skills/${id}`, { method: "DELETE" });
+      if (!res.ok) return;
+      if (editingId === id) setEditingId(null);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Network error while deleting skill");
+    }
   };
 
   const categoryChoices = Array.from(

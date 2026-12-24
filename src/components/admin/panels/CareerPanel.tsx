@@ -12,6 +12,7 @@ export function CareerPanel() {
   const [experience, setExperience] = useState<Experience[]>([]);
   const [education, setEducation] = useState<Education[]>([]);
   const [achievements, setAchievements] = useState<Achievement[]>([]);
+  const [error, setError] = useState<string | null>(null);
 
   // Experience form
   const [expRole, setExpRole] = useState("");
@@ -42,95 +43,136 @@ export function CareerPanel() {
   const [achDesc, setAchDesc] = useState("");
 
   const loadAll = async () => {
-    const [exRes, edRes, acRes] = await Promise.all([
-      fetch("/api/admin/experience", { cache: "no-store" }).then((r) => r.json()),
-      fetch("/api/admin/education", { cache: "no-store" }).then((r) => r.json()),
-      fetch("/api/admin/achievements", { cache: "no-store" }).then((r) => r.json()),
-    ]);
-    setExperience(exRes.experience || []);
-    setEducation(edRes.education || []);
-    setAchievements(acRes.achievements || []);
+    try {
+      const responses = await Promise.all([
+        fetch("/api/admin/experience", { cache: "no-store" }),
+        fetch("/api/admin/education", { cache: "no-store" }),
+        fetch("/api/admin/achievements", { cache: "no-store" }),
+      ]);
+      const [exRes, edRes, acRes] = responses;
+      const [exData, edData, acData] = await Promise.all(
+        responses.map((response) => response.json().catch(() => ({})))
+      );
+      if (responses.some((response) => !response.ok)) {
+        throw new Error(
+          [exRes, edRes, acRes].find((response) => !response.ok)
+            ? "Unable to load all career records. Please refresh and try again."
+            : "Unable to load career records."
+        );
+      }
+      setExperience(exData.experience || []);
+      setEducation(edData.education || []);
+      setAchievements(acData.achievements || []);
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to load career records.");
+    }
   };
 
   useEffect(() => {
-    loadAll();
+    void loadAll();
   }, []);
 
   const addExperience = async (e: FormEvent) => {
     e.preventDefault();
-    await adminFetch("/api/admin/experience", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        role: expRole,
-        company: expCompany,
-        location: expLocation,
-        employment_type: expType,
-        start_date: expStart,
-        end_date: expCurrent ? null : expEnd || null,
-        is_current: expCurrent,
-        summary: expSummary,
-        highlights: expHighlights
-          .split("\n")
-          .map((s) => s.trim())
-          .filter(Boolean),
-        technologies: expTech
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean),
-      }),
-    });
-    setExpRole("");
-    setExpCompany("");
-    setExpSummary("");
-    setExpHighlights("");
-    setExpTech("");
-    await loadAll();
+    setError(null);
+    try {
+      const res = await adminFetch("/api/admin/experience", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          role: expRole,
+          company: expCompany,
+          location: expLocation,
+          employment_type: expType,
+          start_date: expStart,
+          end_date: expCurrent ? null : expEnd || null,
+          is_current: expCurrent,
+          summary: expSummary,
+          highlights: expHighlights.split("\n").map((s) => s.trim()).filter(Boolean),
+          technologies: expTech.split(",").map((s) => s.trim()).filter(Boolean),
+        }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setError(data.error || "Failed to add experience. Your form was kept.");
+        return;
+      }
+      setExpRole("");
+      setExpCompany("");
+      setExpSummary("");
+      setExpHighlights("");
+      setExpTech("");
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Network error while adding experience.");
+    }
   };
 
   const addEducation = async (e: FormEvent) => {
     e.preventDefault();
-    await adminFetch("/api/admin/education", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        institution: eduInst,
-        degree: eduDegree,
-        field_of_study: eduField,
-        start_date: eduStart,
-        end_date: eduEnd || null,
-        gpa: eduGpa || null,
-        thesis_title: eduThesis || null,
-      }),
-    });
-    setEduInst("");
-    setEduDegree("");
-    setEduField("");
-    setEduThesis("");
-    await loadAll();
+    setError(null);
+    try {
+      const res = await adminFetch("/api/admin/education", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          institution: eduInst,
+          degree: eduDegree,
+          field_of_study: eduField,
+          start_date: eduStart,
+          end_date: eduEnd || null,
+          gpa: eduGpa || null,
+          thesis_title: eduThesis || null,
+        }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setError(data.error || "Failed to add education. Your form was kept.");
+        return;
+      }
+      setEduInst("");
+      setEduDegree("");
+      setEduField("");
+      setEduThesis("");
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Network error while adding education.");
+    }
   };
 
   const addAchievement = async (e: FormEvent) => {
     e.preventDefault();
-    await adminFetch("/api/admin/achievements", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        title: achTitle,
-        issuer: achIssuer,
-        achieved_date: achDate,
-        category: achCat,
-        description: achDesc,
-      }),
-    });
-    setAchTitle("");
-    setAchIssuer("");
-    setAchDesc("");
-    await loadAll();
+    setError(null);
+    try {
+      const res = await adminFetch("/api/admin/achievements", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: achTitle,
+          issuer: achIssuer,
+          achieved_date: achDate,
+          category: achCat,
+          description: achDesc,
+        }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setError(data.error || "Failed to add achievement. Your form was kept.");
+        return;
+      }
+      setAchTitle("");
+      setAchIssuer("");
+      setAchDesc("");
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Network error while adding achievement.");
+    }
   };
 
   return (
     <div className="space-y-6">
+      {error && <div role="alert" className="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-2.5 text-xs text-red-500">{error}</div>}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="font-display text-2xl font-bold">
@@ -270,10 +312,13 @@ export function CareerPanel() {
                 <button
                   type="button"
                   onClick={async () => {
-                    await adminFetch(`/api/admin/experience/${item.id}`, {
-                      method: "DELETE",
-                    });
-                    await loadAll();
+                    setError(null);
+                    try {
+                      const res = await adminFetch(`/api/admin/experience/${item.id}`, { method: "DELETE" });
+                      if (res.ok) await loadAll();
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : "Failed to delete experience.");
+                    }
                   }}
                   className="rounded-lg p-2 text-red-500 hover:bg-red-500/10"
                 >
@@ -363,10 +408,13 @@ export function CareerPanel() {
                 <button
                   type="button"
                   onClick={async () => {
-                    await adminFetch(`/api/admin/education/${edu.id}`, {
-                      method: "DELETE",
-                    });
-                    await loadAll();
+                    setError(null);
+                    try {
+                      const res = await adminFetch(`/api/admin/education/${edu.id}`, { method: "DELETE" });
+                      if (res.ok) await loadAll();
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : "Failed to delete education.");
+                    }
                   }}
                   className="rounded-lg p-2 text-red-500 hover:bg-red-500/10"
                 >
@@ -443,10 +491,13 @@ export function CareerPanel() {
                 <button
                   type="button"
                   onClick={async () => {
-                    await adminFetch(`/api/admin/achievements/${a.id}`, {
-                      method: "DELETE",
-                    });
-                    await loadAll();
+                    setError(null);
+                    try {
+                      const res = await adminFetch(`/api/admin/achievements/${a.id}`, { method: "DELETE" });
+                      if (res.ok) await loadAll();
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : "Failed to delete achievement.");
+                    }
                   }}
                   className="rounded-lg p-2 text-red-500 hover:bg-red-500/10"
                 >

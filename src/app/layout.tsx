@@ -27,7 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const repo = getRepository();
   const [settings, profile] = await Promise.all([
     repo.getSiteSettings(),
-    repo.getProfile(),
+    repo.getProfile(true),
   ]);
 
   const metadataBase = resolveSafeBaseUrl(settings.canonical_url);
@@ -73,7 +73,7 @@ export default async function RootLayout({
 }) {
   const repo = getRepository();
   const [profile, settings, socialLinks] = await Promise.all([
-    repo.getProfile(),
+    repo.getProfile(true),
     repo.getSiteSettings(),
     repo.listSocialLinks(false),
   ]);
